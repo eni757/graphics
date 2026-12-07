@@ -1,176 +1,50 @@
-#include <draw2d/intersect.hpp>
-
-#include <algorithm>
-
-bool intersect_circle_tri( Vec2f aCircleCenter, float aRadius, Vec2f aP0, Vec2f aP1, Vec2f aP2 ) noexcept
-{
-	
-	//find closest point on each edge to the circle centre
-
-	//check if triangle is inside cirlce
-	//find closest edge of p0p1
-	//check distance against radius
-	//find closest edge of p1p2
-	//check distance against radius
-	//find closest edge of p0p2
-	//chek distance against radius
-
-	//t = C - O . d / d.d
-
-
-	//the d values (vectors)
-	Vec2f d_P0P1 = {aP0.x - aP1.x, aP0.y - aP1.y};
-	Vec2f d_P1P2 = {aP1.x - aP2.x, aP1.y - aP2.y};
-	Vec2f d_P0P2 = {aP0.x - aP2.x, aP0.y - aP2.y};
-
-	//C - Origin
-	Vec2f p1origin = {aCircleCenter.x - aP1.x, aCircleCenter.y - aP1.y};
-	Vec2f p2origin = {aCircleCenter.x - aP2.x, aCircleCenter.y - aP2.y};
-	
-	//t closest
-	float t_p0p1 =( p1origin.x * d_P0P1.x + p1origin.y * d_P0P1.y) / (d_P0P1.x * d_P0P1.x + d_P0P1.y * d_P0P1.y);
-	float t_p0p2 = (p2origin.x * d_P0P2.x + p2origin.y * d_P0P2.y) / (d_P0P2.x * d_P0P2.x + d_P0P2.y * d_P0P2.y);
-	float t_p1p2 = (p2origin.x * d_P1P2.x + p2origin.y * d_P1P2.y) / (d_P1P2.x * d_P1P2.x + d_P1P2.y * d_P1P2.y);
-
-	//t has to be between 0 and 1 so
-	t_p0p1 = std::clamp(t_p0p1, 0, 1);
-	t_p0p2 = std::clamp(t_p0p2, 0, 1);
-	t_p1p2 = std::clamp(t_p1p2, 0, 1);
-
-	Vec2f q_1 = {aP1.x + t_p0p1*d_P0P1.x, aP1.y + t*d_P0P1.y};
-	Vec2f q_2 = {aP2.x + t_p0p2*d_P0P2.x, aP2.y + t*d_P0P2.y};
-	Vec2f q_3 = {aP2.x + t_p1p2*d_P1P2.x, aP2.y + t*d_P1P2.y};
-
-
-	float distance_x_1 = aCircleCenter.x - q_1.x;
-	float distance_y_1 = aCircleCenter.y - q_1.y;
-	float distance_x_2 = aCircleCenter.x - q_2.x;
-	float distance_y_2 = aCircleCenter.y - q_2.y;
-	float distance_x_3 = aCircleCenter.x - q_3.x;
-	float distance_y_3 = aCircleCenter.y - q_3.y;
-
-	float condition_1 = distance_x_1 * distance_x_1 + distance_y_1 * distance_y_1;
-	float condition_2 = distance_x_2 * distance_x_2 + distance_y_2 * distance_y_2;
-	float condition_3 = distance_x_3 * distance_x_3 + distance_y_3 * distance_y_3;
-
-	float rad_squared = aRadius * aRadius;
-
-	if (condition_1 <= rad_squared || condition_2 <=rad_squared || condition_3 <= rad_squared) {
-		return true;
-	}
-
-	
-	return false; // TODO: implement me
-}
-
-
-
-#include <algorithm>
-#include <cstdio>
-
-inline
-bool intersect_circle_aabb( Vec2f aCircleCenter, float aRadius, Vec2f aAABBMin, Vec2f aAABBMax ) noexcept
-{
-
-	//clamp  so 
-
-	
-
-	float q_x = std::clamp(aCircleCenter.x, aAABBMin.x, aAABBMax.x);
-	float q_y = std::clamp(aCircleCenter.y, aAABBMin.y, aAABBMax.y);
-
-
-
-	// printf("aAABBMin: %f, %f\n", aAABBMin.x, aAABBMin.y);
-	// printf("aAABBMax: %f, %f\n", aAABBMax.x, aAABBMax.y);
-	
-
-
-	float centre = aCircleCenter.x * aCircleCenter.x + aCircleCenter.y * aCircleCenter.y;
-//	centre = pow(centre, 0.5);
-	float q = q_x * q_x + q_y * q_y;
-//	q = pow(q, 0.5);
-
-	float d_x = aCircleCenter.x - q_x;
-	float d_y = aCircleCenter.y - q_y;
-
-	float condition = d_x * d_x + d_y * d_y;
-
-//
-	//printf("centre: %f", centre);
-//
-	//float check = fabs(C - Q). pow(check, 2)
-	
-//	float condition = (centre - q) * (centre - q);
-
-
-	// printf("q: %f\n", q);
-	 //printf("condition: %f\n", condition);
-
-	float rad_squared = aRadius * aRadius;
-
-	//make into one length?
-
-	//printf("radius: %f\n", rad_squared);
-
-	if (condition <= rad_squared) {
-		// printf("radius: %f\n", rad_squared);
-		// printf("condition: %f\n", condition);
-		// printf("circle centre: %f, %f\n", aCircleCenter.x, aCircleCenter.y);
-		// printf("qx: %f, qy: %f\n", q_x, q_y);
-		return true;
-	}
-
-
-
-
-	//asteroids are also circles i assume?
-
-
-	return false; // TODO: implement me
-}
-
-
-
-
-
-
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
 #include <print>
-#include <random>
+#include <numbers>
 #include <typeinfo>
 #include <stdexcept>
 
-#include <draw2d/surface.hpp>
-#include <draw2d/draw.hpp>
-#include <draw2d/shape.hpp>
-#include <draw2d/intersect.hpp>
+#include <cstdlib>
 
 #include <support/error.hpp>
-#include <support/context.hpp>
-#include <support/runconfig.hpp>
+#include <support/program.hpp>
+#include <support/checkpoint.hpp>
+#include <support/debug_output.hpp>
 
 #include <vmlib/stdtypes.hpp>
-#include <vmlib/transform2d.hpp>
+#include <vmlib/transform3d.hpp>
 
 #include "defaults.hpp"
-#include "state.hpp"
-#include "exhaust.hpp"
-#include "spaceship.hpp"
-#include "background.hpp"
-#include "asteroid_field.hpp"
-
+#include "cube.hpp"
 
 namespace
 {
-	constexpr char const* kWindowTitle = "COMP3812-Coursework 2";
+	constexpr char const* kWindowTitle = "COMP3812 - 3D Cube";
+
+	constexpr float kMovementPerSecond_ = 5.f; // units per second
+	constexpr float kMouseSensitivity_ = 0.01f; // radians per pixel
+
+	struct State_
+	{
+		ShaderProgram* prog;
+
+		struct CamCtrl_
+		{
+			bool cameraActive;
+			bool actionZoomIn, actionZoomOut;
+			
+			float phi, theta;
+			float radius;
+
+			float lastX, lastY;
+		} camControl;
+	};
 
 	void glfw_callback_error_( int, char const* );
 
 	void glfw_callback_key_( GLFWwindow*, int, int, int, int );
-	void glfw_callback_button_( GLFWwindow*, int, int, int );
 	void glfw_callback_motion_( GLFWwindow*, double, double );
 
 	struct GLFWCleanupHelper
@@ -184,11 +58,8 @@ namespace
 	};
 }
 
-int main( int aArgc, char* aArgv[] ) try
+int main() try
 {
-	// Parse command line arguments
-	RuntimeConfig const config = parse_command_line( aArgc, aArgv );
-
 	// Initialize GLFW
 	if( GLFW_TRUE != glfwInit() )
 	{
@@ -200,6 +71,7 @@ int main( int aArgc, char* aArgv[] ) try
 	// Ensure that we call glfwTerminate() at the end of the program.
 	GLFWCleanupHelper cleanupHelper;
 
+	// Configure GLFW and create window
 	glfwSetErrorCallback( &glfw_callback_error_ );
 
 	glfwWindowHint( GLFW_SRGB_CAPABLE, GLFW_TRUE );
@@ -219,6 +91,8 @@ int main( int aArgc, char* aArgv[] ) try
 	glfwWindowHint( GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE );
 	glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
 
+	//TODO: additional GLFW configuration here
+
 #	if !defined(NDEBUG)
 	// When building in debug mode, request an OpenGL debug context. This
 	// enables additional debugging features. However, this can carry extra
@@ -227,8 +101,8 @@ int main( int aArgc, char* aArgv[] ) try
 #	endif // ~ !NDEBUG
 
 	GLFWwindow* window = glfwCreateWindow(
-		config.initialWindowWidth,
-		config.initialWindowHeight,
+		1280,
+		720,
 		kWindowTitle,
 		nullptr, nullptr
 	);
@@ -242,61 +116,128 @@ int main( int aArgc, char* aArgv[] ) try
 
 	GLFWWindowDeleter windowDeleter{ window };
 
-	// Runtime state
-	State state;
-
-	state.crosshair = glfwCreateStandardCursor( GLFW_CROSSHAIR_CURSOR );
-
 	// Set up event handling
+	State_ state{};
+
 	glfwSetWindowUserPointer( window, &state );
 
 	glfwSetKeyCallback( window, &glfw_callback_key_ );
-	glfwSetMouseButtonCallback( window, &glfw_callback_button_ );
 	glfwSetCursorPosCallback( window, &glfw_callback_motion_ );
 
 	// Set up drawing stuff
 	glfwMakeContextCurrent( window );
 	glfwSwapInterval( 1 ); // V-Sync is on.
 
-	// Actual framebuffer size
-	// With optional fbshift scaling
+	// Initialize GLAD
+	// This will load the OpenGL API. We mustn't make any OpenGL calls before this!
+	if( !gladLoadGLLoader( (GLADloadproc)&glfwGetProcAddress ) )
+		throw Error( "gladLoadGLLoader() failed - cannot load GL API!" );
+
+	std::print( "RENDERER {}\n", (char const*)glGetString( GL_RENDERER ) );
+	std::print( "VENDOR {}\n", (char const*)glGetString( GL_VENDOR ) );
+	std::print( "VERSION {}\n", (char const*)glGetString( GL_VERSION ) );
+	std::print( "SHADING_LANGUAGE_VERSION {}\n", (char const*)glGetString( GL_SHADING_LANGUAGE_VERSION ) );
+
+	// Debug output
+#	if !defined(NDEBUG)
+	setup_gl_debug_output();
+#	endif // ~ !NDEBUG
+
+	// Global GL state
+	OGL_CHECKPOINT_ALWAYS();
+
+	// TODO: global GL setup goes here
+
+	glEnable(GL_FRAMEBUFFER_SRGB); 
+	glEnable(GL_CULL_FACE);
+
+	glClearColor(0.2f, 0.2f, 0.2f, 0.0f);
+
+
+	OGL_CHECKPOINT_ALWAYS();
+
+	// Get actual framebuffer size.
+	// This can be different from the window size, as standard window
+	// decorations (title bar, borders, ...) may be included in the window size
+	// but not be part of the drawable surface area.
 	int iwidth, iheight;
 	glfwGetFramebufferSize( window, &iwidth, &iheight );
 
-	assert( iwidth >= 0 && iheight >= 0 );
-	auto fbwidth = std::uint32_t(iwidth) >> config.framebufferScaleShift;
-	auto fbheight = std::uint32_t(iheight) >> config.framebufferScaleShift;
+	glViewport( 0, 0, iwidth, iheight );
 
-	// Resources
-	RNG rng( std::random_device{}() );
+	// Load shader program
+	ShaderProgram prog( {
+		{ GL_VERTEX_SHADER, "assets/ex3/default.vert" },
+		{ GL_FRAGMENT_SHADER, "assets/ex3/default.frag" }
+	} );
 
-	Context context( fbwidth, fbheight );
-	Surface surface( fbwidth, fbheight );
+	state.prog = &prog;
+	state.camControl.radius = 10.f;
 
-	Background background( rng, fbwidth, fbheight );
-	AsteroidField asteroids( rng, fbwidth, fbheight );
+	// Animation state
+	auto last = Clock::now();
 
-	auto const spaceship = make_spaceship_atlas();
+	float angle = 0.f;
 
-	// float minShip_x = state.player.position.x - spaceship.kRadius;
-	// float maxShip_x = state.player.position.x + spaceship.kRadius;
-	// float minShip_y = state.player.position.y - spaceship.kRadius;
-	// float maxShip_y = state.player.position.y + spaceship.kRadius;
+	// Create vertex buffers and VAO
+	//TODO: create VBOs and VAO
 
-	// Vec2f aabbMin = {minShip_x, minShip_y};
-	// Vec2f aabbMax = {maxShip_x, maxShip_y};
+	//k cube
+	static float const kPositions[] = {
+		0.f, 0.8f, 
+		-0.7f, -0.8f,
+		0.7f, -0.8f
+	};
 
-	Exhaust shipExhaust( rng, spaceship.kNozzles );
+
+	GLuint positionVBO = 0;
+	glGenBuffers( 1, &positionVBO );
+	glBindBuffer( GL_ARRAY_BUFFER, positionVBO );
+	glBufferData( GL_ARRAY_BUFFER, sizeof(kPositions), kPositions, GL_STATIC_DRAW);
+
+	//k cube colours
+
+	static float const kColors[] = {
+		1.f, 1.f, 0.f,
+		1.f, 0.f, 1.f,
+		0.f, 1.f, 1.f
+	};
+
+	GLuint colorVBO = 0;
+	glGenBuffers( 1, &colorVBO );
+	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
+	glBufferData( GL_ARRAY_BUFFER, sizeof(kColors), kColors, GL_STATIC_DRAW);
+
+	GLuint vao = 0;
+	glGenVertexArrays( 1, &vao );
+	glBindVertexArray( vao );
+
+	glBindBuffer( GL_ARRAY_BUFFER, positionVBO );
+	glVertexAttribPointer( 0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 0 );
+
+	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
+	glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 1 );
+
+	glBindVertexArray(0);
+	glBindBuffer( GL_ARRAY_BUFFER, 0 );
+
+	glDeleteBuffers( 1, &positionVBO );
+	glDeleteBuffers( 1, &colorVBO );
+
 
 	// Main loop
-	auto lastUpdateTime = Clock::now();
-
 	while( !glfwWindowShouldClose( window ) )
 	{
 		// Check if window was resized.
+		float fbwidth, fbheight;
 		{
 			int nwidth, nheight;
 			glfwGetFramebufferSize( window, &nwidth, &nheight );
+
+			fbwidth = float(nwidth);
+			fbheight = float(nheight);
 
 			if( 0 == nwidth || 0 == nheight )
 			{
@@ -309,106 +250,65 @@ int main( int aArgc, char* aArgv[] ) try
 				} while( 0 == nwidth || 0 == nheight );
 			}
 
-			if( iwidth != nwidth || iheight != nheight )
-			{
-				iwidth = nwidth;
-				iheight = nheight;
-
-				glViewport( 0, 0, iwidth, iheight );
-
-				assert( iwidth >= 0 && iheight >= 0 );
-				fbwidth = std::uint32_t(iwidth) >> config.framebufferScaleShift;
-				fbheight = std::uint32_t(iheight) >> config.framebufferScaleShift;
-
-				// Resize things
-				surface = Surface( fbwidth, fbheight );
-
-				context.resize( fbwidth, fbheight );
-				background.resize( fbwidth, fbheight );
-				asteroids.resize( fbwidth, fbheight );
-			}
+			glViewport( 0, 0, nwidth, nheight );
 		}
 
 		// Update state
 		auto const now = Clock::now();
-		auto const dt = std::chrono::duration_cast<Secondsf>(now - lastUpdateTime).count();
-		lastUpdateTime = now;
+		float dt = std::chrono::duration_cast<Secondsf>(now-last).count();
+		last = now;
 
-		state_update( state, dt );
 
-		auto const offs = Vec2f{ fbwidth*0.5f, fbheight*0.5f };
+		angle += dt * std::numbers::pi_v<float> * 0.3f;
+		if( angle >= 2.f*std::numbers::pi_v<float> )
+			angle -= 2.f*std::numbers::pi_v<float>;
 
-		background.update( state.player.position, state.thisFrame.movement );
-		asteroids.update( state.thisFrame.dt, state.thisFrame.movement );
-		shipExhaust.update( state.thisFrame.dt, state.thisFrame.movement, offs, state.player.angle, state.player.accelerationMagnitude > 0.f );
+		// Update camera state
+		if( state.camControl.actionZoomIn )
+			state.camControl.radius -= kMovementPerSecond_ * dt;
+		else if( state.camControl.actionZoomOut )
+			state.camControl.radius += kMovementPerSecond_ * dt;
+
+		if( state.camControl.radius <= 0.1f )
+			state.camControl.radius = 0.1f;
+
+		// Update: compute matrices
+		//TODO: define and compute projCameraWorld matrix
 
 		// Draw scene
-		surface.clear();
+		OGL_CHECKPOINT_DEBUG();
+
+		//TODO: draw frame
+
+		glClear(GL_COLOR_BUFFER_BIT);
+
+		glUseProgram( prog.programId() );
+
+		static float const baseColor[] = {0.2f, 1.f, 1.f};
+		glUniform3fv( 0, 1, baseColor );
+
+		glBindVertexArray( vao );
+		glDrawArrays( GL_TRIANGLES, 0, 3 );
 
 
-		background.draw( surface );
-		asteroids.draw( surface );
-
-//		std::span<const AsteroidField::Asteroid> asteriodList = asteroids.asteroids(); 
-		auto asteroidList = asteroids.asteroids();
-		auto asteroidShapes = asteroids.shapes();
-
-		for (std::size_t i = 0; i < asteroidList.size(); i++) {
-
-			//printf("%d", intersect_circle_aabb(state.player.position, spaceship.kRadius, numAsteroids[i].aabbMin, numAsteroids[i].aabbMax));
-
-			auto asteroid = asteroidList[i];
-			auto shape = asteroidShapes[i];
-			
-
-			if (intersect_circle_aabb(offs, spaceship.kRadius, asteroid.aabbMin, asteroid.aabbMax )) {
-
-
-				auto vertices = shape.vertices();
-				auto vertex_centre = asteroid.rot * vertices[0] + asteroid.pos;
-
-				for (std::size_t j = 1; j < vertices.size() - 1; j++) {
-
-					auto vertex_1 = asteroid.rot * vertices[j] + asteroid.pos; //like in the aabbs function somewhere
-					auto vertex_2 = asteroid.rot * vertices[j+1] + asteroid.pos;
-
-					if (intersect_circle_tri(offs, spaceship.kRadius, vertices[0], vertices[j], vertices[j+1])) {
-					
-						asteroids.explode(i);
-						break; //so we can move onto the next asteroid
-
-					}
-				}
-				
-
-			}
-			
-			
-			
-		}
-
-		//asteroid ; 
-		
-
-		shipExhaust.draw( surface );
-
-		spaceship.draw( surface, state.player.angle, offs );
-
-		context.draw( surface );
+		OGL_CHECKPOINT_DEBUG();
 
 		// Display results
 		glfwSwapBuffers( window );
 
 		// Let GLFW process events
-		// Fix for 2026/27: This is moved to the end of the frame, to work 
-		// around a Wayland issue (no initial events delivered, so the first
-		// frame would never draw).
 		glfwPollEvents();
+
+		glBindVertexArray(0);
+		glUseProgram(0);
 	}
 
 	// Cleanup.
-	// For now, all objects are automatically cleaned up when they go out of
-	// scope.
+	state.prog = nullptr;
+
+	//TODO: additional cleanup
+
+
 	
 	return 0;
 }
@@ -436,56 +336,79 @@ namespace
 			return;
 		}
 
-		auto* state = static_cast<State*>(glfwGetWindowUserPointer( aWindow ));
-		assert( state );
-
-		if( EInputMode::standard == state->inputMode )
+		if( auto* state = static_cast<State_*>(glfwGetWindowUserPointer( aWindow )) )
 		{
+			// R-key reloads shaders.
+			if( GLFW_KEY_R == aKey && GLFW_PRESS == aAction )
+			{
+				if( state->prog )
+				{
+					try
+					{
+						state->prog->reload();
+						std::print( stderr, "Shaders reloaded and recompiled.\n" );
+					}
+					catch( std::exception const& eErr )
+					{
+						std::print( stderr, "Error when reloading shader:\n" );
+						std::print( stderr, "{}\n", eErr.what() );
+						std::print( stderr, "Keeping old shader.\n" );
+					}
+				}
+			}
+
+			// Space toggles camera
 			if( GLFW_KEY_SPACE == aKey && GLFW_PRESS == aAction )
 			{
-				state->inputMode = EInputMode::piloting;
-				glfwSetCursor( aWindow, state->crosshair );
-			}
-		}
-		else if( EInputMode::piloting == state->inputMode )
-		{
-			if( GLFW_KEY_SPACE == aKey && GLFW_PRESS == aAction )
-			{
-				state->inputMode = EInputMode::standard;
-				glfwSetCursor( aWindow, nullptr );
-			}
-		}
-	}
+				state->camControl.cameraActive = !state->camControl.cameraActive;
 
-	void glfw_callback_button_( GLFWwindow* aWindow, int aBut, int aAct, int )
-	{
-		auto* state = static_cast<State*>(glfwGetWindowUserPointer( aWindow ));
-		assert( state );
+				if( state->camControl.cameraActive )
+					glfwSetInputMode( aWindow, GLFW_CURSOR, GLFW_CURSOR_HIDDEN );
+				else
+					glfwSetInputMode( aWindow, GLFW_CURSOR, GLFW_CURSOR_NORMAL );
+			}
 
-		if( EInputMode::piloting == state->inputMode )
-		{
-			if( GLFW_MOUSE_BUTTON_RIGHT == aBut )
+			// Camera controls if camera is active
+			if( state->camControl.cameraActive )
 			{
-				if( GLFW_PRESS == aAct )
-					state->player.accelerationMagnitude = 500.f;
-				else if( GLFW_RELEASE == aAct )
-					state->player.accelerationMagnitude = 0.f;
+				if( GLFW_KEY_W == aKey )
+				{
+					if( GLFW_PRESS == aAction )
+						state->camControl.actionZoomIn = true;
+					else if( GLFW_RELEASE == aAction )
+						state->camControl.actionZoomIn = false;
+				}
+				else if( GLFW_KEY_S == aKey )
+				{
+					if( GLFW_PRESS == aAction )
+						state->camControl.actionZoomOut = true;
+					else if( GLFW_RELEASE == aAction )
+						state->camControl.actionZoomOut = false;
+				}
 			}
 		}
 	}
 
 	void glfw_callback_motion_( GLFWwindow* aWindow, double aX, double aY )
 	{
-		auto* state = static_cast<State*>(glfwGetWindowUserPointer( aWindow ));
-		assert( state );
-
-		int iwidth, iheight;
-		glfwGetFramebufferSize( aWindow, &iwidth, &iheight );
-
-		if( EInputMode::piloting == state->inputMode )
+		if( auto* state = static_cast<State_*>(glfwGetWindowUserPointer( aWindow )) )
 		{
-			Vec2f relative{ float(aX) - iwidth/2.f, iheight/2.f - float(aY) };
-			state->player.angle = std::atan2( relative.y, relative.x );
+			if( state->camControl.cameraActive )
+			{
+				auto const dx = float(aX-state->camControl.lastX);
+				auto const dy = float(aY-state->camControl.lastY);
+
+				state->camControl.phi += dx*kMouseSensitivity_;
+				
+				state->camControl.theta += dy*kMouseSensitivity_;
+				if( state->camControl.theta > std::numbers::pi_v<float>/2.f )
+					state->camControl.theta = std::numbers::pi_v<float>/2.f;
+				else if( state->camControl.theta < -std::numbers::pi_v<float>/2.f )
+					state->camControl.theta = -std::numbers::pi_v<float>/2.f;
+			}
+
+			state->camControl.lastX = float(aX);
+			state->camControl.lastY = float(aY);
 		}
 	}
 }
@@ -503,5 +426,4 @@ namespace
 			glfwDestroyWindow( window );
 	}
 }
-
 
