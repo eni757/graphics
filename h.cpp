@@ -183,37 +183,26 @@ int main() try
 	//TODO: create VBOs and VAO
 
 	//k cube
-	static float const kPositions[] = {
-		0.f, 0.8f, 
-		-0.7f, -0.8f,
-		0.7f, -0.8f
-	};
-
 
 	GLuint positionVBO = 0;
 	glGenBuffers( 1, &positionVBO );
 	glBindBuffer( GL_ARRAY_BUFFER, positionVBO );
-	glBufferData( GL_ARRAY_BUFFER, sizeof(kPositions), kPositions, GL_STATIC_DRAW);
+	glBufferData( GL_ARRAY_BUFFER, sizeof(kCubePositions), kCubePositions, GL_STATIC_DRAW);
 
 	//k cube colours
 
-	static float const kColors[] = {
-		1.f, 1.f, 0.f,
-		1.f, 0.f, 1.f,
-		0.f, 1.f, 1.f
-	};
 
 	GLuint colorVBO = 0;
 	glGenBuffers( 1, &colorVBO );
 	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
-	glBufferData( GL_ARRAY_BUFFER, sizeof(kColors), kColors, GL_STATIC_DRAW);
+	glBufferData( GL_ARRAY_BUFFER, sizeof(kCubeColors), kCubeColors, GL_STATIC_DRAW);
 
 	GLuint vao = 0;
 	glGenVertexArrays( 1, &vao );
 	glBindVertexArray( vao );
 
 	glBindBuffer( GL_ARRAY_BUFFER, positionVBO );
-	glVertexAttribPointer( 0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+	glVertexAttribPointer( 0, 3, GL_FLOAT, GL_FALSE, 0, 0);
 	glEnableVertexAttribArray( 0 );
 
 	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
@@ -274,6 +263,18 @@ int main() try
 
 		// Update: compute matrices
 		//TODO: define and compute projCameraWorld matrix
+		Mat44f model2world = make_rotation_y(angle);
+
+		Mat44f world2camera = make_translation({0.f, 0.f, -10.f});
+
+		Mat44f projection = make_perspective_projection(
+			60.f * std::numbers::pi_v<float> / 180.f,
+			fbwidth / float (fbheight), 
+			0.1f, 100.0f
+		);
+
+		Mat44f projCameraWorld = projection * world2camera * model2world;
+
 
 		// Draw scene
 		OGL_CHECKPOINT_DEBUG();
@@ -284,11 +285,17 @@ int main() try
 
 		glUseProgram( prog.programId() );
 
-		static float const baseColor[] = {0.2f, 1.f, 1.f};
-		glUniform3fv( 0, 1, baseColor );
+
+		// static float const baseColor[] = {0.2f, 1.f, 1.f};
+		// glUniform4fv( 0, 1, baseColor );
+
+		glUniformMatrix4fv(
+			0, 
+			1, GL_TRUE, projCameraWorld.data()
+		);
 
 		glBindVertexArray( vao );
-		glDrawArrays( GL_TRIANGLES, 0, 3 );
+		glDrawArrays( GL_TRIANGLES, 0, 36 );
 
 
 		OGL_CHECKPOINT_DEBUG();
