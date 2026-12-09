@@ -1,0 +1,8 @@
+#ifndef LOADOBJ_HPP_40426C70_914F_4E88_B4D8_8F6485BECF5D
+#define LOADOBJ_HPP_40426C70_914F_4E88_B4D8_8F6485BECF5D
+
+#include "simple_mesh.hpp"
+
+SimpleMeshData load_wavefront_obj( char const* aPath );
+
+#endif // LOADOBJ_HPP_40426C70_914F_4E88_B4D8_8F6485BECF5D

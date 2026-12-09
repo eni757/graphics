@@ -1,0 +1,10 @@
+#ifndef LOADCUSTOM_HPP_5BFED6CE_C72D_4137_B9E5_C16990BB62D5
+#define LOADCUSTOM_HPP_5BFED6CE_C72D_4137_B9E5_C16990BB62D5
+
+#include "simple_mesh.hpp"
+
+SimpleMeshData load_simple_binary_mesh( char const* aPath );
+
+
+
+#endif // LOADCUSTOM_HPP_5BFED6CE_C72D_4137_B9E5_C16990BB62D5
