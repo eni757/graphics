@@ -18,6 +18,7 @@
 
 #include "defaults.hpp"
 #include "cylinder.hpp"
+#include "cone.hpp"
 #include "loadcustom.hpp"
 
 namespace
@@ -77,6 +78,7 @@ int main() try
 
 	glfwWindowHint( GLFW_SRGB_CAPABLE, GLFW_TRUE );
 	glfwWindowHint( GLFW_DOUBLEBUFFER, GLFW_TRUE );
+	glfwWindowHint(GLFW_DEPTH_BITS, 24);
 
 	glfwWindowHint( GLFW_SCALE_FRAMEBUFFER, GLFW_FALSE ); // Disable content scaling for now (e.g., retina displays)
 
@@ -91,8 +93,6 @@ int main() try
 #	endif // ~ __APPLE__
 	glfwWindowHint( GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE );
 	glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
-
-	glfwWindowHint( GLFW_DEPTH_BITS, 24 );
 
 #	if !defined(NDEBUG)
 	// When building in debug mode, request an OpenGL debug context. This
@@ -148,6 +148,11 @@ int main() try
 	OGL_CHECKPOINT_ALWAYS();
 
 	// TODO: global GL setup goes here
+	glEnable(GL_FRAMEBUFFER_SRGB);
+	glEnable(GL_CULL_FACE);
+	glEnable(GL_DEPTH_TEST);
+
+	glClearColor(0.2f, 0.2f, 0.2f, 0.0f);
 
 	OGL_CHECKPOINT_ALWAYS();
 
@@ -176,6 +181,24 @@ int main() try
 
 	// Create vertex buffers and VAO
 	//TODO: create VBOs and VAO
+	auto xcyl = make_cylinder(true, 16, {1.f, 0.f, 0.f}, make_scaling(5.f, 0.1f, 0.1f));
+	auto xcone = make_cone(true, 16, {0.f, 0.f, 0.f}, make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
+	auto xarrow = concatenate(std::move(xcyl), xcone);
+
+	auto ycyl = make_cylinder(true, 16, {0.f, 1.f, 0.f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(5.f, 0.1f, 0.1f));
+	auto ycone = make_cone(true, 16, {0.f, 0.f, 0.f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
+	auto yarrow = concatenate(std::move(ycyl), ycone);
+
+	auto zcyl = make_cylinder(true, 16, {0.f, 0.f, 1.f}, make_rotation_y(std::numbers::pi_v<float> / 2.f) * make_scaling(5.f, 0.1f, 0.1f));
+	auto zcone = make_cone(true, 16, {0.f, 0.f, 0.f},  make_rotation_y(std::numbers::pi_v<float> / 2.f) * make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
+	auto zarrow = concatenate(std::move(zcyl), zcone);
+
+	auto arrow = concatenate(std::move(xarrow), yarrow);
+	arrow = concatenate(std::move(arrow), zarrow);
+
+	GLuint vao = create_vao(arrow);
+	std::size_t vertexCount = arrow.positions.size();
+
 
 	// Main loop
 	while( !glfwWindowShouldClose( window ) )
@@ -223,10 +246,41 @@ int main() try
 			state.camControl.radius = 0.1f;
 
 		// Update: compute matrices
+		Mat44f Rx = make_rotation_x(state.camControl.theta);
+		Mat44f Ry = make_rotation_y(state.camControl.phi);
+		Mat44f T = make_translation( {0.f, 0.f, -state.camControl.radius});
+
 		//TODO: define and compute projCameraWorld matrix
+		Mat44f model2world = make_rotation_y(angle);
+		Mat44f world2camera = T * Rx *Ry ;
+		Mat44f projection = make_perspective_projection(
+			60.f * std::numbers::pi_v<float> / 180.f,
+			fbwidth / float (fbheight), 
+			0.1f, 100.0f
+		);
+
+		Mat44f projCameraWorld = projection * world2camera; // * model2world;
 
 		// Draw scene
 		OGL_CHECKPOINT_DEBUG();
+
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		glUseProgram( prog.programId() );
+
+
+		// static float const baseColor[] = {0.2f, 1.f, 1.f};
+		// glUniform4fv( 0, 1, baseColor );
+
+		glUniformMatrix4fv(
+			0, 
+			1, GL_TRUE, projCameraWorld.data()
+		);
+
+		glBindVertexArray( vao );
+
+		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+		glDrawArrays( GL_TRIANGLES, 0, vertexCount );
 
 		//TODO: draw frame
 
@@ -237,6 +291,9 @@ int main() try
 
 		// Let GLFW process events
 		glfwPollEvents();
+
+		glBindVertexArray(0);
+		glUseProgram(0);
 	}
 
 	// Cleanup.
