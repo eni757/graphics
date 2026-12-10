@@ -101,7 +101,9 @@
  ../third_party/glad/include/KHR/khrplatform.h \
  /usr/lib/gcc/x86_64-redhat-linux/14/include/stdint.h \
  /usr/include/stdint.h /usr/include/bits/wchar.h \
- /usr/include/bits/stdint-uintn.h /usr/include/bits/stdint-least.h
+ /usr/include/bits/stdint-uintn.h /usr/include/bits/stdint-least.h \
+ ../vmlib/include/vmlib/transform3d.hpp \
+ ../vmlib/include/vmlib/stdtypes.hpp
 /usr/include/stdc-predef.h:
 cylinder.hpp:
 /usr/include/c++/14/vector:
@@ -249,3 +251,5 @@ simple_mesh.hpp:
 /usr/include/bits/wchar.h:
 /usr/include/bits/stdint-uintn.h:
 /usr/include/bits/stdint-least.h:
+../vmlib/include/vmlib/transform3d.hpp:
+../vmlib/include/vmlib/stdtypes.hpp:

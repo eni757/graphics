@@ -149,7 +149,15 @@ Mat44f make_perspective_projection( float aFovInRadians, float aAspect, float aN
 inline
 Mat33f mat44_to_mat33( Mat44f const& aM )
 {
-	return {}; // TODO: implement me
+
+	Mat33f ret{};
+
+	for (int i =0; i < 3; i++) {
+		for( int j = 0; j<3; j++) {
+			ret[i, j] = aM[i, j];
+		}
+	}
+	return ret; // TODO: implement me
 }
 
 #endif // TRANSFORM3D_HPP_5737C400_DBBB_49FA_B38A_80BC455B1D68

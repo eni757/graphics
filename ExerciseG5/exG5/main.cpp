@@ -181,23 +181,7 @@ int main() try
 
 	// Create vertex buffers and VAO
 	//TODO: create VBOs and VAO
-	auto xcyl = make_cylinder(true, 16, {1.f, 0.f, 0.f}, make_scaling(5.f, 0.1f, 0.1f));
-	auto xcone = make_cone(true, 16, {0.f, 0.f, 0.f}, make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
-	auto xarrow = concatenate(std::move(xcyl), xcone);
-
-	auto ycyl = make_cylinder(true, 16, {0.f, 1.f, 0.f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(5.f, 0.1f, 0.1f));
-	auto ycone = make_cone(true, 16, {0.f, 0.f, 0.f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
-	auto yarrow = concatenate(std::move(ycyl), ycone);
-
-	auto zcyl = make_cylinder(true, 16, {0.f, 0.f, 1.f}, make_rotation_y(std::numbers::pi_v<float> / 2.f) * make_scaling(5.f, 0.1f, 0.1f));
-	auto zcone = make_cone(true, 16, {0.f, 0.f, 0.f},  make_rotation_y(std::numbers::pi_v<float> / 2.f) * make_scaling(1.f, 0.3f, 0.3f) * make_translation({5.f, 0.f, 0.f}));
-	auto zarrow = concatenate(std::move(zcyl), zcone);
-
-	auto arrow = concatenate(std::move(xarrow), yarrow);
-	arrow = concatenate(std::move(arrow), zarrow);
-
-	GLuint vao = create_vao(arrow);
-	std::size_t vertexCount = arrow.positions.size();
+	
 
 
 	// Main loop
@@ -245,6 +229,13 @@ int main() try
 		if( state.camControl.radius <= 0.1f )
 			state.camControl.radius = 0.1f;
 
+		//vao
+
+		auto testCylinder = make_cylinder(true, 128, {0.4f, 0.4f, 0.4f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(8.f, 2.f, 2.f));
+		GLuint vao = create_vao(testCylinder);
+		std::size_t vertexCount = testCylinder.positions.size();
+
+
 		// Update: compute matrices
 		Mat44f Rx = make_rotation_x(state.camControl.theta);
 		Mat44f Ry = make_rotation_y(state.camControl.phi);
@@ -259,6 +250,10 @@ int main() try
 			0.1f, 100.0f
 		);
 
+		auto identityMatrix = make_identity<Mat44f>();
+
+		Mat33f normalMatrix = mat44_to_mat33(transpose(invert(identityMatrix)));
+		
 		Mat44f projCameraWorld = projection * world2camera; // * model2world;
 
 		// Draw scene
@@ -268,18 +263,20 @@ int main() try
 
 		glUseProgram( prog.programId() );
 
+		glUniformMatrix3fv(
+			1, 1, GL_TRUE, normalMatrix.data()
+		);
 
-		// static float const baseColor[] = {0.2f, 1.f, 1.f};
-		// glUniform4fv( 0, 1, baseColor );
 
 		glUniformMatrix4fv(
 			0, 
 			1, GL_TRUE, projCameraWorld.data()
 		);
+		
 
 		glBindVertexArray( vao );
 
-		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+		//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 		glDrawArrays( GL_TRIANGLES, 0, vertexCount );
 
 		//TODO: draw frame
