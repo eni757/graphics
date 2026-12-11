@@ -172,9 +172,29 @@
  /usr/include/c++/14/bits/vector.tcc \
  ../support/include/support/checkpoint.hpp \
  ../support/include/support/debug_output.hpp \
- ../vmlib/include/vmlib/stdtypes.hpp \
- ../vmlib/include/vmlib/small_vector.hpp /usr/include/c++/14/cassert \
- /usr/include/assert.h /usr/include/c++/14/cmath /usr/include/math.h \
+ ../third_party/rapidobj/include/rapidobj/rapidobj.hpp \
+ /usr/include/c++/14/algorithm /usr/include/c++/14/bits/ranges_algo.h \
+ /usr/include/c++/14/pstl/glue_algorithm_defs.h \
+ /usr/include/c++/14/pstl/execution_defs.h /usr/include/c++/14/atomic \
+ /usr/include/c++/14/bits/atomic_base.h \
+ /usr/include/c++/14/bits/atomic_lockfree_defines.h \
+ /usr/include/c++/14/bits/atomic_wait.h /usr/include/c++/14/climits \
+ /usr/lib/gcc/x86_64-redhat-linux/14/include/limits.h \
+ /usr/lib/gcc/x86_64-redhat-linux/14/include/syslimits.h \
+ /usr/include/limits.h /usr/include/bits/posix1_lim.h \
+ /usr/include/bits/local_lim.h /usr/include/linux/limits.h \
+ /usr/include/bits/posix2_lim.h /usr/include/bits/xopen_lim.h \
+ /usr/include/bits/uio_lim.h /usr/include/unistd.h \
+ /usr/include/bits/posix_opt.h /usr/include/bits/environments.h \
+ /usr/include/bits/confname.h /usr/include/bits/getopt_posix.h \
+ /usr/include/bits/getopt_core.h /usr/include/bits/unistd_ext.h \
+ /usr/include/linux/close_range.h /usr/include/syscall.h \
+ /usr/include/sys/syscall.h /usr/include/asm/unistd.h \
+ /usr/include/asm/unistd_64.h /usr/include/bits/syscall.h \
+ /usr/include/c++/14/bits/std_mutex.h /usr/include/c++/14/cassert \
+ /usr/include/assert.h /usr/include/c++/14/cfloat \
+ /usr/lib/gcc/x86_64-redhat-linux/14/include/float.h \
+ /usr/include/c++/14/cmath /usr/include/math.h \
  /usr/include/bits/math-vector.h /usr/include/bits/libm-simd-decl-stubs.h \
  /usr/include/bits/flt-eval-method.h /usr/include/bits/fp-logb.h \
  /usr/include/bits/fp-fast.h \
@@ -192,20 +212,52 @@
  /usr/include/c++/14/tr1/modified_bessel_func.tcc \
  /usr/include/c++/14/tr1/poly_hermite.tcc \
  /usr/include/c++/14/tr1/poly_laguerre.tcc \
- /usr/include/c++/14/tr1/riemann_zeta.tcc \
- ../vmlib/include/vmlib/small_matrix.hpp \
- ../vmlib/include/vmlib/transform3d.hpp \
- ../vmlib/include/vmlib/stdtypes.hpp defaults.hpp \
- /usr/include/c++/14/chrono /usr/include/c++/14/bits/chrono.h \
- /usr/include/c++/14/ratio /usr/include/c++/14/bits/shared_ptr.h \
+ /usr/include/c++/14/tr1/riemann_zeta.tcc /usr/include/c++/14/cstring \
+ /usr/include/string.h /usr/include/strings.h \
+ /usr/include/c++/14/filesystem /usr/include/c++/14/bits/fs_fwd.h \
+ /usr/include/c++/14/bits/chrono.h /usr/include/c++/14/ratio \
+ /usr/include/c++/14/bits/fs_path.h /usr/include/c++/14/iomanip \
+ /usr/include/c++/14/bits/quoted_string.h /usr/include/c++/14/codecvt \
+ /usr/include/c++/14/ext/concurrence.h \
+ /usr/include/c++/14/bits/shared_ptr.h \
  /usr/include/c++/14/bits/shared_ptr_base.h \
  /usr/include/c++/14/bits/allocated_ptr.h \
  /usr/include/c++/14/bits/unique_ptr.h \
  /usr/include/c++/14/ext/aligned_buffer.h \
- /usr/include/c++/14/ext/concurrence.h /usr/include/c++/14/bits/align.h \
- /usr/include/c++/14/bits/chrono_io.h /usr/include/c++/14/iomanip \
- /usr/include/c++/14/bits/quoted_string.h input.hpp forward.hpp \
- camera.hpp runconfig.hpp
+ /usr/include/c++/14/bits/align.h /usr/include/c++/14/bits/fs_dir.h \
+ /usr/include/c++/14/bits/fs_ops.h /usr/include/c++/14/fstream \
+ /usr/include/c++/14/x86_64-redhat-linux/bits/basic_file.h \
+ /usr/include/c++/14/x86_64-redhat-linux/bits/c++io.h \
+ /usr/include/c++/14/bits/fstream.tcc /usr/include/c++/14/future \
+ /usr/include/c++/14/mutex /usr/include/c++/14/bits/unique_lock.h \
+ /usr/include/c++/14/condition_variable /usr/include/c++/14/stop_token \
+ /usr/include/c++/14/bits/std_thread.h /usr/include/c++/14/semaphore \
+ /usr/include/c++/14/bits/semaphore_base.h \
+ /usr/include/c++/14/bits/atomic_timed_wait.h \
+ /usr/include/c++/14/bits/this_thread_sleep.h /usr/include/sys/time.h \
+ /usr/include/semaphore.h /usr/include/bits/semaphore.h \
+ /usr/include/c++/14/bits/atomic_futex.h \
+ /usr/include/c++/14/bits/std_function.h /usr/include/c++/14/map \
+ /usr/include/c++/14/bits/stl_tree.h \
+ /usr/include/c++/14/bits/node_handle.h \
+ /usr/include/c++/14/bits/stl_map.h \
+ /usr/include/c++/14/bits/stl_multimap.h \
+ /usr/include/c++/14/bits/erase_if.h /usr/include/c++/14/thread \
+ /usr/include/fcntl.h /usr/include/bits/fcntl.h \
+ /usr/include/bits/fcntl-linux.h /usr/include/bits/types/struct_iovec.h \
+ /usr/include/linux/falloc.h /usr/include/bits/stat.h \
+ /usr/include/bits/struct_stat.h /usr/include/sys/stat.h \
+ /usr/include/bits/statx.h /usr/include/linux/stat.h \
+ /usr/include/bits/statx-generic.h \
+ /usr/include/bits/types/struct_statx_timestamp.h \
+ /usr/include/bits/types/struct_statx.h \
+ ../vmlib/include/vmlib/stdtypes.hpp \
+ ../vmlib/include/vmlib/small_vector.hpp \
+ ../vmlib/include/vmlib/small_matrix.hpp \
+ ../vmlib/include/vmlib/transform3d.hpp \
+ ../vmlib/include/vmlib/stdtypes.hpp defaults.hpp \
+ /usr/include/c++/14/chrono /usr/include/c++/14/bits/chrono_io.h \
+ input.hpp forward.hpp camera.hpp runconfig.hpp
 /usr/include/stdc-predef.h:
 ../third_party/glad/include/glad/glad.h:
 ../third_party/glad/include/KHR/khrplatform.h:
@@ -462,10 +514,43 @@
 /usr/include/c++/14/bits/vector.tcc:
 ../support/include/support/checkpoint.hpp:
 ../support/include/support/debug_output.hpp:
-../vmlib/include/vmlib/stdtypes.hpp:
-../vmlib/include/vmlib/small_vector.hpp:
+../third_party/rapidobj/include/rapidobj/rapidobj.hpp:
+/usr/include/c++/14/algorithm:
+/usr/include/c++/14/bits/ranges_algo.h:
+/usr/include/c++/14/pstl/glue_algorithm_defs.h:
+/usr/include/c++/14/pstl/execution_defs.h:
+/usr/include/c++/14/atomic:
+/usr/include/c++/14/bits/atomic_base.h:
+/usr/include/c++/14/bits/atomic_lockfree_defines.h:
+/usr/include/c++/14/bits/atomic_wait.h:
+/usr/include/c++/14/climits:
+/usr/lib/gcc/x86_64-redhat-linux/14/include/limits.h:
+/usr/lib/gcc/x86_64-redhat-linux/14/include/syslimits.h:
+/usr/include/limits.h:
+/usr/include/bits/posix1_lim.h:
+/usr/include/bits/local_lim.h:
+/usr/include/linux/limits.h:
+/usr/include/bits/posix2_lim.h:
+/usr/include/bits/xopen_lim.h:
+/usr/include/bits/uio_lim.h:
+/usr/include/unistd.h:
+/usr/include/bits/posix_opt.h:
+/usr/include/bits/environments.h:
+/usr/include/bits/confname.h:
+/usr/include/bits/getopt_posix.h:
+/usr/include/bits/getopt_core.h:
+/usr/include/bits/unistd_ext.h:
+/usr/include/linux/close_range.h:
+/usr/include/syscall.h:
+/usr/include/sys/syscall.h:
+/usr/include/asm/unistd.h:
+/usr/include/asm/unistd_64.h:
+/usr/include/bits/syscall.h:
+/usr/include/c++/14/bits/std_mutex.h:
 /usr/include/c++/14/cassert:
 /usr/include/assert.h:
+/usr/include/c++/14/cfloat:
+/usr/lib/gcc/x86_64-redhat-linux/14/include/float.h:
 /usr/include/c++/14/cmath:
 /usr/include/math.h:
 /usr/include/bits/math-vector.h:
@@ -490,23 +575,73 @@
 /usr/include/c++/14/tr1/poly_hermite.tcc:
 /usr/include/c++/14/tr1/poly_laguerre.tcc:
 /usr/include/c++/14/tr1/riemann_zeta.tcc:
-../vmlib/include/vmlib/small_matrix.hpp:
-../vmlib/include/vmlib/transform3d.hpp:
-../vmlib/include/vmlib/stdtypes.hpp:
-defaults.hpp:
-/usr/include/c++/14/chrono:
+/usr/include/c++/14/cstring:
+/usr/include/string.h:
+/usr/include/strings.h:
+/usr/include/c++/14/filesystem:
+/usr/include/c++/14/bits/fs_fwd.h:
 /usr/include/c++/14/bits/chrono.h:
 /usr/include/c++/14/ratio:
+/usr/include/c++/14/bits/fs_path.h:
+/usr/include/c++/14/iomanip:
+/usr/include/c++/14/bits/quoted_string.h:
+/usr/include/c++/14/codecvt:
+/usr/include/c++/14/ext/concurrence.h:
 /usr/include/c++/14/bits/shared_ptr.h:
 /usr/include/c++/14/bits/shared_ptr_base.h:
 /usr/include/c++/14/bits/allocated_ptr.h:
 /usr/include/c++/14/bits/unique_ptr.h:
 /usr/include/c++/14/ext/aligned_buffer.h:
-/usr/include/c++/14/ext/concurrence.h:
 /usr/include/c++/14/bits/align.h:
+/usr/include/c++/14/bits/fs_dir.h:
+/usr/include/c++/14/bits/fs_ops.h:
+/usr/include/c++/14/fstream:
+/usr/include/c++/14/x86_64-redhat-linux/bits/basic_file.h:
+/usr/include/c++/14/x86_64-redhat-linux/bits/c++io.h:
+/usr/include/c++/14/bits/fstream.tcc:
+/usr/include/c++/14/future:
+/usr/include/c++/14/mutex:
+/usr/include/c++/14/bits/unique_lock.h:
+/usr/include/c++/14/condition_variable:
+/usr/include/c++/14/stop_token:
+/usr/include/c++/14/bits/std_thread.h:
+/usr/include/c++/14/semaphore:
+/usr/include/c++/14/bits/semaphore_base.h:
+/usr/include/c++/14/bits/atomic_timed_wait.h:
+/usr/include/c++/14/bits/this_thread_sleep.h:
+/usr/include/sys/time.h:
+/usr/include/semaphore.h:
+/usr/include/bits/semaphore.h:
+/usr/include/c++/14/bits/atomic_futex.h:
+/usr/include/c++/14/bits/std_function.h:
+/usr/include/c++/14/map:
+/usr/include/c++/14/bits/stl_tree.h:
+/usr/include/c++/14/bits/node_handle.h:
+/usr/include/c++/14/bits/stl_map.h:
+/usr/include/c++/14/bits/stl_multimap.h:
+/usr/include/c++/14/bits/erase_if.h:
+/usr/include/c++/14/thread:
+/usr/include/fcntl.h:
+/usr/include/bits/fcntl.h:
+/usr/include/bits/fcntl-linux.h:
+/usr/include/bits/types/struct_iovec.h:
+/usr/include/linux/falloc.h:
+/usr/include/bits/stat.h:
+/usr/include/bits/struct_stat.h:
+/usr/include/sys/stat.h:
+/usr/include/bits/statx.h:
+/usr/include/linux/stat.h:
+/usr/include/bits/statx-generic.h:
+/usr/include/bits/types/struct_statx_timestamp.h:
+/usr/include/bits/types/struct_statx.h:
+../vmlib/include/vmlib/stdtypes.hpp:
+../vmlib/include/vmlib/small_vector.hpp:
+../vmlib/include/vmlib/small_matrix.hpp:
+../vmlib/include/vmlib/transform3d.hpp:
+../vmlib/include/vmlib/stdtypes.hpp:
+defaults.hpp:
+/usr/include/c++/14/chrono:
 /usr/include/c++/14/bits/chrono_io.h:
-/usr/include/c++/14/iomanip:
-/usr/include/c++/14/bits/quoted_string.h:
 input.hpp:
 forward.hpp:
 camera.hpp:

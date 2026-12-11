@@ -13,6 +13,8 @@
 #include <support/checkpoint.hpp>
 #include <support/debug_output.hpp>
 
+#include <rapidobj/rapidobj.hpp>
+
 #include <vmlib/stdtypes.hpp>
 #include <vmlib/transform3d.hpp>
 
@@ -20,6 +22,7 @@
 #include "input.hpp"
 #include "camera.hpp"
 #include "runconfig.hpp"
+
 
 
 namespace
@@ -61,6 +64,7 @@ int main( int aArgc, char* aArgv[] ) try
 
 	glfwWindowHint( GLFW_SRGB_CAPABLE, GLFW_TRUE );
 	glfwWindowHint( GLFW_DOUBLEBUFFER, GLFW_TRUE );
+	glfwWindowHint(GLFW_DEPTH_BITS, 24);
 
 	glfwWindowHint( GLFW_SCALE_FRAMEBUFFER, GLFW_FALSE ); // Disable content scaling for now (e.g., retina displays)
 
@@ -144,6 +148,7 @@ int main( int aArgc, char* aArgv[] ) try
 	glClearColor( 0.2f, 0.2f, 0.2f, 0.0f );
 
 	// TODO: global GL setup goes here
+	glEnable(GL_DEPTH_TEST);
 
 	OGL_CHECKPOINT_ALWAYS();
 
@@ -166,7 +171,89 @@ int main( int aArgc, char* aArgv[] ) try
 
 
 	
+	
 	// TODO: load your resources (scene data, shader programs, ...) here
+	std::vector<Vec3f> positions{}; 
+	std::vector<Vec3f> normals{}; 
+	std::vector<Vec3f> colors{};
+
+	
+	
+	auto res = rapidobj::ParseFile(config.scene.baseSceneOBJ);
+	
+	rapidobj::Triangulate(res);
+	
+	for(auto const& shape: res.shapes) {
+		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
+			auto const& idx =shape.mesh.indices[i];
+
+			positions.emplace_back(
+				Vec3f{res.attributes.positions[idx.position_index*3+0],
+				res.attributes.positions[idx.position_index*3+1],
+				res.attributes.positions[idx.position_index*3+2]
+				});
+
+			auto const& mat = res.materials[shape.mesh.material_ids[i/3]];
+
+			normals.emplace_back(Vec3f {
+				res.attributes.normals[idx.normal_index*3+0],
+				res.attributes.normals[idx.normal_index*3+1],
+				res.attributes.normals[idx.normal_index*3+2]
+			});
+			
+
+			colors.emplace_back(Vec3f{
+				mat.ambient[0], 
+				mat.ambient[1], 
+				mat.ambient[2]
+			});
+			
+		}
+	}
+
+	GLuint positionVBO = 0;
+	glGenBuffers(1, &positionVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
+	glBufferData(GL_ARRAY_BUFFER, positions.size() * sizeof(Vec3f), positions.data(), GL_STATIC_DRAW);
+
+	GLuint colorVBO = 0;
+	glGenBuffers(1, &colorVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, colorVBO);
+	glBufferData(GL_ARRAY_BUFFER, colors.size() * sizeof(Vec3f), colors.data(), GL_STATIC_DRAW);
+
+	GLuint normalVBO = 0;
+	glGenBuffers(1, &normalVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, normalVBO);
+	glBufferData(GL_ARRAY_BUFFER, normals.size() * sizeof(Vec3f), normals.data(), GL_STATIC_DRAW);
+
+
+
+	GLuint vao = 0;
+	glGenVertexArrays(1, &vao);
+	glBindVertexArray(vao);
+
+	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
+	glVertexAttribPointer( 0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 0 );
+
+	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
+	glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 1 );
+
+	glBindBuffer( GL_ARRAY_BUFFER, normalVBO );
+	glVertexAttribPointer( 2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 1 );
+
+	glBindVertexArray(0);
+	glBindBuffer( GL_ARRAY_BUFFER, 0 );
+
+	glDeleteBuffers( 1, &positionVBO );
+	glDeleteBuffers( 1, &colorVBO );
+	glDeleteBuffers(1, &normalVBO);
+
+	
+
+
 
 	OGL_CHECKPOINT_ALWAYS();
 
@@ -214,11 +301,35 @@ int main( int aArgc, char* aArgv[] ) try
 		update_from_input( istate, camera, dt );
 		
 		//TODO: update state
+		auto identityMatrix = make_identity<Mat44f>();
+
+		Mat33f normalMatrix = mat44_to_mat33(transpose(invert(identityMatrix)));
+		
+		
+
+		Mat44f projCameraWorld = camera.projection() * camera.world_to_camera();
+
+		std::size_t vertexCount = positions.size();
 
 		// Draw scene
 		OGL_CHECKPOINT_DEBUG();
 
 		//TODO: draw frame
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+		glUseProgram(prog.programId());
+
+		glUniformMatrix3fv(
+			1, 1, GL_TRUE, normalMatrix.data()
+		);
+
+
+		glUniformMatrix4fv(
+			0, 
+			1, GL_TRUE, projCameraWorld.data()
+		);
+		glBindVertexArray( vao );
+
+		glDrawArrays( GL_TRIANGLES, 0, vertexCount );
 
 		OGL_CHECKPOINT_DEBUG();
 
@@ -227,6 +338,9 @@ int main( int aArgc, char* aArgv[] ) try
 
 		// Let GLFW process events
 		glfwPollEvents();
+
+		glBindVertexArray(0);
+		glUseProgram(0);
 	}
 
 	// Cleanup.
