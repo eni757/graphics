@@ -27,6 +27,7 @@
 
 namespace
 {
+
 	void glfw_callback_error_( int, char const* );
 
 	void glfw_callback_key_( GLFWwindow*, int, int, int, int );
@@ -173,6 +174,11 @@ int main( int aArgc, char* aArgv[] ) try
 	
 	
 	// TODO: load your resources (scene data, shader programs, ...) here
+	ShaderProgram prog ({
+		{GL_VERTEX_SHADER, "assets/shaders/default.vert"}, 
+		{GL_FRAGMENT_SHADER, "assets/shaders/default.frag"}
+	});
+
 	std::vector<Vec3f> positions{}; 
 	std::vector<Vec3f> normals{}; 
 	std::vector<Vec3f> colors{};
