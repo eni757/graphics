@@ -248,7 +248,7 @@ int main( int aArgc, char* aArgv[] ) try
 
 	glBindBuffer( GL_ARRAY_BUFFER, normalVBO );
 	glVertexAttribPointer( 2, 3, GL_FLOAT, GL_FALSE, 0, 0);
-	glEnableVertexAttribArray( 1 );
+	glEnableVertexAttribArray( 2 );
 
 	glBindVertexArray(0);
 	glBindBuffer( GL_ARRAY_BUFFER, 0 );
@@ -308,12 +308,12 @@ int main( int aArgc, char* aArgv[] ) try
 		
 		//TODO: update state
 		auto identityMatrix = make_identity<Mat44f>();
-
+	//	Mat44f model_to_world = make_rotation_y();
 		Mat33f normalMatrix = mat44_to_mat33(transpose(invert(identityMatrix)));
 		
 		
 
-		Mat44f projCameraWorld = camera.projection() * camera.world_to_camera();
+		Mat44f projCameraWorld = camera.projection() * camera.world_to_camera() ;
 
 		std::size_t vertexCount = positions.size();
 
@@ -324,15 +324,15 @@ int main( int aArgc, char* aArgv[] ) try
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		glUseProgram(prog.programId());
 
-		glUniformMatrix3fv(
-			1, 1, GL_TRUE, normalMatrix.data()
-		);
+		glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
+		Vec3f lightDir = normalize(Vec3f{0.f, 1.f, -1.f});
 
+		glUniform3fv(2, 1, &lightDir.x);
 
-		glUniformMatrix4fv(
-			0, 
-			1, GL_TRUE, projCameraWorld.data()
-		);
+		glUniform3f(3, 0.9f, 0.9f, 0.6f);
+		glUniform3f(4, 0.05f, 0.05f, 0.05f);
+
+		glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 		glBindVertexArray( vao );
 
 		glDrawArrays( GL_TRIANGLES, 0, vertexCount );

@@ -12,6 +12,9 @@ layout (location = 4) uniform vec3 uSceneAmbient;
 void main()
 { 
     vec3 normal = normalize(v2fNormal);
-    oColor = normal;
+
+    float nDotL = max(0.0, dot(normal, uLightDir));
+
+    oColor = normal; //(uSceneAmbient + nDotL * uLightDiffuse) * v2fColor;
 
 }

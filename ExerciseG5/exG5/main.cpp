@@ -171,6 +171,7 @@ int main() try
 		{ GL_FRAGMENT_SHADER, "assets/ex5/default.frag" }
 	} );
 
+
 	state.prog = &prog;
 	state.camControl.radius = 10.f;
 
@@ -230,10 +231,10 @@ int main() try
 			state.camControl.radius = 0.1f;
 
 		//vao
-
+		auto armidillo = load_simple_binary_mesh("assets/ex5/Armadillo.comp3812bin");
 		auto testCylinder = make_cylinder(true, 128, {0.4f, 0.4f, 0.4f}, make_rotation_z(std::numbers::pi_v<float> / 2.f) * make_scaling(8.f, 2.f, 2.f));
-		GLuint vao = create_vao(testCylinder);
-		std::size_t vertexCount = testCylinder.positions.size();
+		GLuint vao = create_vao(armidillo);
+		std::size_t vertexCount = armidillo.positions.size();
 
 
 		// Update: compute matrices
@@ -262,6 +263,14 @@ int main() try
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		glUseProgram( prog.programId() );
+		
+		Vec3f lightDir = normalize(Vec3f{-1.f, 1.f, 0.5f});
+
+		glUniform3fv(2, 1, &lightDir.x);
+
+		glUniform3f(3, 0.9f, 0.9f, 0.6f);
+		glUniform3f(4, 0.05f, 0.05f, 0.05f);
+
 
 		glUniformMatrix3fv(
 			1, 1, GL_TRUE, normalMatrix.data()

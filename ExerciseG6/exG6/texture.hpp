@@ -1,0 +1,8 @@
+#ifndef TEXTURE_HPP_377C300A_B64E_483B_A811_2B0A5531E001
+#define TEXTURE_HPP_377C300A_B64E_483B_A811_2B0A5531E001
+
+#include <glad/glad.h>
+
+GLuint load_texture_2d( char const* aPath );
+
+#endif // TEXTURE_HPP_377C300A_B64E_483B_A811_2B0A5531E001
