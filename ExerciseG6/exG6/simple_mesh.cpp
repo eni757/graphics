@@ -14,7 +14,7 @@ GLuint create_vao( SimpleMeshData const& aMeshData )
 
 
 	GLuint textureVBO = 0;
-	glGenBuffers( 1, &colorVBO );
+	glGenBuffers( 1, &textureVBO );
 	glBindBuffer( GL_ARRAY_BUFFER, textureVBO );
 	glBufferData(GL_ARRAY_BUFFER, aMeshData.texcoords.size() * sizeof(Vec3f), aMeshData.texcoords.data(), GL_STATIC_DRAW);
 

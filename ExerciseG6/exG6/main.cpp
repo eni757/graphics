@@ -185,6 +185,7 @@ int main() try
 
 	// Load textures
 	//TODO: load texture(s)
+	load_texture_2d("assets/ex6/floor.jpg")
 
 	// Main loop
 	while( !glfwWindowShouldClose( window ) )
