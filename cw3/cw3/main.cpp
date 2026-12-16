@@ -398,7 +398,7 @@ int main( int aArgc, char* aArgv[] ) try
 
 		Vec3f cameraPos = {invertedCamera[0, 3], invertedCamera[1, 3], invertedCamera[2, 3]};
 
-		glUniform3fv(8, 2, &cameraPos.x);
+		glUniform3f(8, cameraPos.x, cameraPos.y, cameraPos.z);
 		glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 		glUniform1f(10, object.materials[0].shininess);
 

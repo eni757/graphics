@@ -29,16 +29,18 @@ void main()
 
     float nDotL = max(0.0, dot(normal, uLightDir));
     
-    vec3 view = camera - v2fPosition;
+    vec3 view = normalize( camera - v2fPosition);
 
     vec3 am = uSceneAmbient * materialAmbient;
     vec3 dif = uSunColor * materialDiffuse / pi;
-    vec3 H = uLightDir + camera / normalize(uLightDir + view);
+    vec3 H = uLightDir + view / normalize(uLightDir + view);
     
 
     float hdotn = max(0.0, dot(H, normal));
     float hdotnpow = pow(hdotn, shininess);
 
-    oColor =  (am + dif * nDotL + (shininess + 2 / 8 * materialSpecular * uSunColor * hdotnpow)  ) * v2fColor * texture(uTexture, v2fTexCoord).rgb;
+    vec3 specular = ((shininess + 2) / 8) * materialSpecular * uSunColor * hdotnpow;
+
+    oColor =  (am + dif * nDotL + specular  ) * v2fColor * texture(uTexture, v2fTexCoord).rgb;
 
 }
