@@ -54,6 +54,8 @@ struct SimpleMeshData
 
 struct Item {
 	SimpleMeshData mesh;
+	rapidobj::Result object;
+
 	GLuint vao;
 	GLuint texture;
 	unsigned int vertexCount;
@@ -153,48 +155,52 @@ GLuint load_texture_2D (char const* aPath) {
 
 }
 
-SimpleMeshData load_wave_front_obj(char const* aPath) {
-	SimpleMeshData mesh;
+Item create_item(char const* aPath) {
+	Item item;
 
-	auto object = rapidobj::ParseFile(aPath);
-	mesh.object = object;
+	item.object = rapidobj::ParseFile(aPath);
 	
-	rapidobj::Triangulate(object);
 	
-	for(auto const& shape: object.shapes) {
+	rapidobj::Triangulate(item.object);
+	
+	for(auto const& shape: item.object.shapes) {
 		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
 			auto const& idx =shape.mesh.indices[i];
 
-			mesh.positions.emplace_back(
-				Vec3f{object.attributes.positions[idx.position_index*3+0],
-				object.attributes.positions[idx.position_index*3+1],
-				object.attributes.positions[idx.position_index*3+2]
+			item.mesh.positions.emplace_back(
+				Vec3f{item.object.attributes.positions[idx.position_index*3+0],
+				item.object.attributes.positions[idx.position_index*3+1],
+				item.object.attributes.positions[idx.position_index*3+2]
 				});
 
-			auto const& mat = object.materials[shape.mesh.material_ids[i/3]];
+			auto const& mat = item.object.materials[shape.mesh.material_ids[i/3]];
 
-			mesh.normals.emplace_back(Vec3f {
-				object.attributes.normals[idx.normal_index*3+0],
-				object.attributes.normals[idx.normal_index*3+1],
-				object.attributes.normals[idx.normal_index*3+2]
+			item.mesh.normals.emplace_back(Vec3f {
+				item.object.attributes.normals[idx.normal_index*3+0],
+				item.object.attributes.normals[idx.normal_index*3+1],
+				item.object.attributes.normals[idx.normal_index*3+2]
 			});
 			
 
-			mesh.colors.emplace_back(Vec3f{
+			item.mesh.colors.emplace_back(Vec3f{
 				mat.ambient[0], 
 				mat.ambient[1], 
 				mat.ambient[2]
 			});
 			
-			mesh.texcoords.emplace_back(Vec2f {
-				object.attributes.texcoords[idx.texcoord_index*2+0], 
-				object.attributes.texcoords[idx.texcoord_index*2+1],
+			item.mesh.texcoords.emplace_back(Vec2f {
+				item.object.attributes.texcoords[idx.texcoord_index*2+0], 
+				item.object.attributes.texcoords[idx.texcoord_index*2+1],
 				
 			});
 		}
 	}
+	item.vao = create_vao(item.mesh);
+	item.texture = load_texture_2D(item.object.materials[0].diffuse_texname.c_str());
+	item.vertexCount = item.mesh.positions.size();
 
-	return mesh;
+
+	return item;
 }
 
 int main( int aArgc, char* aArgv[] ) try
@@ -333,11 +339,8 @@ int main( int aArgc, char* aArgv[] ) try
 	});
 
 	
-	Item BaseScene;
-	BaseScene.mesh = load_wave_front_obj(config.scene.baseSceneOBJ);
-	BaseScene.vao = create_vao(BaseScene.mesh);
-	BaseScene.texture = load_texture_2D(BaseScene.mesh.object.materials[0].diffuse_texname.c_str());
-	BaseScene.vertexSize = BaseScene.mesh.positions.size();
+	Item BaseScene = create_item(config.scene.baseSceneOBJ.c_str());
+	
 	
 
 
@@ -406,9 +409,9 @@ int main( int aArgc, char* aArgv[] ) try
 		glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 
 		Vec3f lightDir = normalize(config.scene.sunDirection);
-		std::array<float, 3> material_ambient = BaseScene.mesh.object.materials[0].ambient;
-		std::array<float, 3> material_diffuse = BaseScene.mesh.object.materials[0].diffuse;
-		std::array<float, 3> material_specular = BaseScene.mesh.object.materials[0].specular;
+		std::array<float, 3> material_ambient = BaseScene.object.materials[0].ambient;
+		std::array<float, 3> material_diffuse = BaseScene.object.materials[0].diffuse;
+		std::array<float, 3> material_specular = BaseScene.object.materials[0].specular;
 
 		glUniform3fv(2, 1, &lightDir.x);
 
@@ -427,28 +430,28 @@ int main( int aArgc, char* aArgv[] ) try
 
 		glUniform3f(8, cameraPos.x, cameraPos.y, cameraPos.z);
 		glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
-		glUniform1f(10, object.materials[0].shininess);
+		glUniform1f(10, BaseScene.object.materials[0].shininess);
 
 		glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
-		glBindVertexArray( vao_scene );
+		glBindVertexArray( BaseScene.vao );
 
 		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, tex_scene);
+		glBindTexture(GL_TEXTURE_2D, BaseScene.texture);
 
-		glDrawArrays( GL_TRIANGLES, 0, vertexCount );
+		glDrawArrays( GL_TRIANGLES, 0, BaseScene.vertexCount );
 
 
 		//instancing after we draw the scene
 		//load all the objects
-		for (auto const& instance: config.scene.instances) {
-			auto& item = instance.extraOBJ
+		// for (auto const& instance: config.scene.instances) {
+		// 	auto& item = instance.extraOBJ
 
-			//model matrix, normal matrix, set them
-			//material uniforms
-			//bind vao and texture
-			//draw object
+		// 	//model matrix, normal matrix, set them
+		// 	//material uniforms
+		// 	//bind vao and texture
+		// 	//draw object
 
-		}
+		// }
 
 
 		for (auto const& instance: config.scene.instances) {
