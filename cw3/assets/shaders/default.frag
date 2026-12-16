@@ -26,21 +26,19 @@ layout (binding = 0) uniform sampler2D uTexture;
 void main()
 { 
     vec3 normal = normalize(v2fNormal);
-
-    float nDotL = max(0.0, dot(normal, uLightDir));
     
     vec3 view = normalize( camera - v2fPosition);
 
     vec3 am = uSceneAmbient * materialAmbient;
     vec3 dif = uSunColor * materialDiffuse / pi;
-    vec3 H = uLightDir + view / normalize(uLightDir + view);
+    vec3 H = normalize(uLightDir + view);
     
-
+    float nDotL = max(0.0, dot(normal, uLightDir));
     float hdotn = max(0.0, dot(H, normal));
     float hdotnpow = pow(hdotn, shininess);
 
     vec3 specular = ((shininess + 2) / 8) * materialSpecular * uSunColor * hdotnpow;
 
-    oColor =  (am + dif * nDotL + specular  ) * v2fColor * texture(uTexture, v2fTexCoord).rgb;
+    oColor =  (am + dif * nDotL + specular  ) * texture(uTexture, v2fTexCoord).rgb;
 
 }

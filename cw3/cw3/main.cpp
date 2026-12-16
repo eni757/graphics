@@ -25,7 +25,6 @@
 #include "runconfig.hpp"
 
 
-
 namespace
 {
 
@@ -52,6 +51,151 @@ struct SimpleMeshData
 	std::vector<Vec2f> texcoords;
 	
 };
+
+struct Item {
+	SimpleMeshData mesh;
+	GLuint vao;
+	GLuint texture;
+	unsigned int vertexCount;
+};
+//creating a vao function, since we will be making multiple instances
+GLuint create_vao(SimpleMeshData const& aMeshData) {
+
+	GLuint positionVBO = 0;
+	glGenBuffers(1, &positionVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
+	glBufferData(GL_ARRAY_BUFFER, aMeshData.positions.size() * sizeof(Vec3f), aMeshData.positions.data(), GL_STATIC_DRAW);
+
+	GLuint colorVBO = 0;
+	glGenBuffers(1, &colorVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, colorVBO);
+	glBufferData(GL_ARRAY_BUFFER, aMeshData.colors.size() * sizeof(Vec3f), aMeshData.colors.data(), GL_STATIC_DRAW);
+
+	GLuint normalVBO = 0;
+	glGenBuffers(1, &normalVBO);
+	glBindBuffer(GL_ARRAY_BUFFER, normalVBO);
+	glBufferData(GL_ARRAY_BUFFER, aMeshData.normals.size() * sizeof(Vec3f), aMeshData.normals.data(), GL_STATIC_DRAW);
+
+	GLuint textureVBO = 0;
+	glGenBuffers( 1, &textureVBO );
+	glBindBuffer( GL_ARRAY_BUFFER, textureVBO );
+	glBufferData(GL_ARRAY_BUFFER, aMeshData.texcoords.size() * sizeof(Vec2f), aMeshData.texcoords.data(), GL_STATIC_DRAW);
+	
+
+	GLuint vao = 0;
+	glGenVertexArrays(1, &vao);
+	glBindVertexArray(vao);
+
+	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
+	glVertexAttribPointer( 0, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 0 );
+
+	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
+	glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 1 );
+
+	glBindBuffer( GL_ARRAY_BUFFER, normalVBO );
+	glVertexAttribPointer( 2, 3, GL_FLOAT, GL_FALSE, 0, 0);
+	glEnableVertexAttribArray( 2 );
+
+	glBindBuffer(GL_ARRAY_BUFFER, textureVBO);
+	glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+	glEnableVertexAttribArray(3);
+
+	glBindVertexArray(0);
+	glBindBuffer( GL_ARRAY_BUFFER, 0 );
+
+	glDeleteBuffers( 1, &positionVBO );
+	glDeleteBuffers( 1, &colorVBO );
+	glDeleteBuffers(1, &normalVBO);
+	glDeleteBuffers(1, &textureVBO);
+
+	return vao;
+}
+
+
+//make a function for textures too
+GLuint load_texture_2D (char const* aPath) {
+	assert( aPath );
+	stbi_set_flip_vertically_on_load(true);
+	int w, h, channels;
+
+	char path[100] = "assets/cw3/";
+	char temp[100] = "";
+	strcpy(temp, aPath);
+	strcat(path, temp);
+
+
+	stbi_uc* ptr = stbi_load(path, &w, &h, &channels, 4);
+	if (!ptr)
+		throw Error("Unable to load image '{}'", aPath);
+	
+	//generate textures
+	GLuint tex = 0;
+	
+	glGenTextures(1, &tex);
+	glBindTexture(GL_TEXTURE_2D, tex);
+
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
+
+	stbi_image_free(ptr);
+
+	glGenerateMipmap(GL_TEXTURE_2D);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, 6.f);
+
+	return tex;
+
+}
+
+SimpleMeshData load_wave_front_obj(char const* aPath) {
+	SimpleMeshData mesh;
+
+	auto object = rapidobj::ParseFile(aPath);
+	mesh.object = object;
+	
+	rapidobj::Triangulate(object);
+	
+	for(auto const& shape: object.shapes) {
+		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
+			auto const& idx =shape.mesh.indices[i];
+
+			mesh.positions.emplace_back(
+				Vec3f{object.attributes.positions[idx.position_index*3+0],
+				object.attributes.positions[idx.position_index*3+1],
+				object.attributes.positions[idx.position_index*3+2]
+				});
+
+			auto const& mat = object.materials[shape.mesh.material_ids[i/3]];
+
+			mesh.normals.emplace_back(Vec3f {
+				object.attributes.normals[idx.normal_index*3+0],
+				object.attributes.normals[idx.normal_index*3+1],
+				object.attributes.normals[idx.normal_index*3+2]
+			});
+			
+
+			mesh.colors.emplace_back(Vec3f{
+				mat.ambient[0], 
+				mat.ambient[1], 
+				mat.ambient[2]
+			});
+			
+			mesh.texcoords.emplace_back(Vec2f {
+				object.attributes.texcoords[idx.texcoord_index*2+0], 
+				object.attributes.texcoords[idx.texcoord_index*2+1],
+				
+			});
+		}
+	}
+
+	return mesh;
+}
 
 int main( int aArgc, char* aArgv[] ) try
 {
@@ -188,129 +332,13 @@ int main( int aArgc, char* aArgv[] ) try
 		{GL_FRAGMENT_SHADER, config.scene.defaultFragShader}
 	});
 
-	SimpleMeshData mesh;
-
 	
+	Item BaseScene;
+	BaseScene.mesh = load_wave_front_obj(config.scene.baseSceneOBJ);
+	BaseScene.vao = create_vao(BaseScene.mesh);
+	BaseScene.texture = load_texture_2D(BaseScene.mesh.object.materials[0].diffuse_texname.c_str());
+	BaseScene.vertexSize = BaseScene.mesh.positions.size();
 	
-	auto object = rapidobj::ParseFile(config.scene.baseSceneOBJ);
-	
-	rapidobj::Triangulate(object);
-	
-	for(auto const& shape: object.shapes) {
-		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
-			auto const& idx =shape.mesh.indices[i];
-
-			mesh.positions.emplace_back(
-				Vec3f{object.attributes.positions[idx.position_index*3+0],
-				object.attributes.positions[idx.position_index*3+1],
-				object.attributes.positions[idx.position_index*3+2]
-				});
-
-			auto const& mat = object.materials[shape.mesh.material_ids[i/3]];
-
-			mesh.normals.emplace_back(Vec3f {
-				object.attributes.normals[idx.normal_index*3+0],
-				object.attributes.normals[idx.normal_index*3+1],
-				object.attributes.normals[idx.normal_index*3+2]
-			});
-			
-
-			mesh.colors.emplace_back(Vec3f{
-				mat.ambient[0], 
-				mat.ambient[1], 
-				mat.ambient[2]
-			});
-			
-			mesh.texcoords.emplace_back(Vec2f {
-				object.attributes.texcoords[idx.texcoord_index*2+0], 
-				object.attributes.texcoords[idx.texcoord_index*2+1],
-				
-			});
-		}
-	}
-
-	GLuint positionVBO = 0;
-	glGenBuffers(1, &positionVBO);
-	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
-	glBufferData(GL_ARRAY_BUFFER, mesh.positions.size() * sizeof(Vec3f), mesh.positions.data(), GL_STATIC_DRAW);
-
-	GLuint colorVBO = 0;
-	glGenBuffers(1, &colorVBO);
-	glBindBuffer(GL_ARRAY_BUFFER, colorVBO);
-	glBufferData(GL_ARRAY_BUFFER, mesh.colors.size() * sizeof(Vec3f), mesh.colors.data(), GL_STATIC_DRAW);
-
-	GLuint normalVBO = 0;
-	glGenBuffers(1, &normalVBO);
-	glBindBuffer(GL_ARRAY_BUFFER, normalVBO);
-	glBufferData(GL_ARRAY_BUFFER, mesh.normals.size() * sizeof(Vec3f), mesh.normals.data(), GL_STATIC_DRAW);
-
-	GLuint textureVBO = 0;
-	glGenBuffers( 1, &textureVBO );
-	glBindBuffer( GL_ARRAY_BUFFER, textureVBO );
-	glBufferData(GL_ARRAY_BUFFER, mesh.texcoords.size() * sizeof(Vec2f), mesh.texcoords.data(), GL_STATIC_DRAW);
-	
-
-	GLuint vao = 0;
-	glGenVertexArrays(1, &vao);
-	glBindVertexArray(vao);
-
-	glBindBuffer(GL_ARRAY_BUFFER, positionVBO);
-	glVertexAttribPointer( 0, 3, GL_FLOAT, GL_FALSE, 0, 0);
-	glEnableVertexAttribArray( 0 );
-
-	glBindBuffer( GL_ARRAY_BUFFER, colorVBO );
-	glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, 0, 0);
-	glEnableVertexAttribArray( 1 );
-
-	glBindBuffer( GL_ARRAY_BUFFER, normalVBO );
-	glVertexAttribPointer( 2, 3, GL_FLOAT, GL_FALSE, 0, 0);
-	glEnableVertexAttribArray( 2 );
-
-	glBindBuffer(GL_ARRAY_BUFFER, textureVBO);
-	glVertexAttribPointer(3, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
-	glEnableVertexAttribArray(3);
-
-
-
-	stbi_set_flip_vertically_on_load(true);
-	int w, h, channels;
-
-	char path[100] = "assets/cw3/";
-	char temp[100] = "";
-	strcpy(temp, object.materials[0].diffuse_texname.c_str());
-	strcat(path, temp);
-
-
-	stbi_uc* ptr = stbi_load(path, &w, &h, &channels, 4);
-	if (!ptr)
-		throw Error("Unable to load image '{}'", object.materials[0].diffuse_texname.c_str());
-	
-	//generate textures
-	GLuint tex = 0;
-	
-	glGenTextures(1, &tex);
-	glBindTexture(GL_TEXTURE_2D, tex);
-
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
-
-	stbi_image_free(ptr);
-
-	glGenerateMipmap(GL_TEXTURE_2D);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-	glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY, 6.f);
-
-	glBindVertexArray(0);
-	glBindBuffer( GL_ARRAY_BUFFER, 0 );
-
-	glDeleteBuffers( 1, &positionVBO );
-	glDeleteBuffers( 1, &colorVBO );
-	glDeleteBuffers(1, &normalVBO);
-	glDeleteBuffers(1, &textureVBO);
 
 
 	OGL_CHECKPOINT_ALWAYS();
@@ -367,7 +395,6 @@ int main( int aArgc, char* aArgv[] ) try
 
 		Mat44f projCameraWorld = camera.projection() * camera.world_to_camera() ;
 
-		std::size_t vertexCount = mesh.positions.size();
 
 		// Draw scene
 		OGL_CHECKPOINT_DEBUG();
@@ -379,9 +406,9 @@ int main( int aArgc, char* aArgv[] ) try
 		glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 
 		Vec3f lightDir = normalize(config.scene.sunDirection);
-		std::array<float, 3> material_ambient = object.materials[0].ambient;
-		std::array<float, 3> material_diffuse = object.materials[0].diffuse;
-		std::array<float, 3> material_specular = object.materials[0].specular;
+		std::array<float, 3> material_ambient = BaseScene.mesh.object.materials[0].ambient;
+		std::array<float, 3> material_diffuse = BaseScene.mesh.object.materials[0].diffuse;
+		std::array<float, 3> material_specular = BaseScene.mesh.object.materials[0].specular;
 
 		glUniform3fv(2, 1, &lightDir.x);
 
@@ -402,14 +429,40 @@ int main( int aArgc, char* aArgv[] ) try
 		glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 		glUniform1f(10, object.materials[0].shininess);
 
-
 		glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
-		glBindVertexArray( vao );
+		glBindVertexArray( vao_scene );
 
 		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, tex);
+		glBindTexture(GL_TEXTURE_2D, tex_scene);
 
 		glDrawArrays( GL_TRIANGLES, 0, vertexCount );
+
+
+		//instancing after we draw the scene
+		//load all the objects
+		for (auto const& instance: config.scene.instances) {
+			auto& item = instance.extraOBJ
+
+			//model matrix, normal matrix, set them
+			//material uniforms
+			//bind vao and texture
+			//draw object
+
+		}
+
+
+		for (auto const& instance: config.scene.instances) {
+			auto index = instance.extraObjectIndex;
+
+			Vec3f position = instance.position;
+			float rx = instance.rotationX;
+			float ry = instance.rotationY;
+			float rz = instance.rotationZ;
+
+			//std::print("pos: {}, {}, {}\n", position.x, position.y, position.z);
+
+		}
+
 
 		OGL_CHECKPOINT_DEBUG();
 
@@ -483,3 +536,4 @@ namespace
 			glfwDestroyWindow( window );
 	}
 }
+
