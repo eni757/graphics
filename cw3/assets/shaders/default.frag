@@ -3,6 +3,7 @@
 in vec3 v2fColor;
 in vec3 v2fNormal;
 in vec2 v2fTexCoord;
+in vec3 v2fPosition;
 
 
 layout (location = 0) out vec3 oColor;
@@ -27,10 +28,13 @@ void main()
     vec3 normal = normalize(v2fNormal);
 
     float nDotL = max(0.0, dot(normal, uLightDir));
+    
+    vec3 view = camera - v2fPosition;
 
     vec3 am = uSceneAmbient * materialAmbient;
     vec3 dif = uSunColor * materialDiffuse / pi;
-    vec3 H = uLightDir + camera / normalize(uLightDir + camera);
+    vec3 H = uLightDir + camera / normalize(uLightDir + view);
+    
 
     float hdotn = max(0.0, dot(H, normal));
     float hdotnpow = pow(hdotn, shininess);

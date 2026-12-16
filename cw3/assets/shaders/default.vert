@@ -12,12 +12,14 @@ layout (location = 1) uniform mat3 uNormalMatrix;
 out vec3 v2fColor;
 out vec3 v2fNormal;
 out vec2 v2fTexCoord;
+out vec3 v2fPosition;
 
 void main()
 {
     v2fColor = iColor;
     v2fNormal = normalize(uNormalMatrix * iNormal);
     v2fTexCoord = iTexCoord;
+    v2fPosition = iPosition;
 
     gl_Position = uProjCameraWorld * vec4(iPosition, 1.0);
 
