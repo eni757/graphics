@@ -247,7 +247,7 @@ SmallVec<tSize, tType>& operator/= (SmallVec<tSize,tType>& aLhs, tType aScalar )
 template< std::size_t tSize, typename tType > constexpr
 tType dot( SmallVec<tSize,tType> const& aLhs, SmallVec<tSize,tType> const& aRhs ) noexcept
 {
-	tType sum;
+	tType sum = 0;
 	for (std::size_t i=0; i<tSize; i++) {
 		sum += aLhs[i] * aRhs[i];
 	}
@@ -258,7 +258,7 @@ tType dot( SmallVec<tSize,tType> const& aLhs, SmallVec<tSize,tType> const& aRhs 
 template< std::size_t tSize, typename tType > inline
 tType length( SmallVec<tSize,tType> const& aVec ) noexcept
 {
-	tType len;
+	tType len = 0;
 	for (std::size_t i=0; i<tSize; i++) {
 		len += (aVec[i] * aVec[i]);
 	}

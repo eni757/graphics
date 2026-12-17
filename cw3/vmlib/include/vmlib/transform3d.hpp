@@ -35,11 +35,11 @@ Mat44f make_rotation_y( float aAngle ) noexcept
 
 	ret[0, 0] = cos(aAngle);
 	ret[0, 1] = 0.f;
-	ret[0, 2] = -sin(aAngle);
+	ret[0, 2] = sin(aAngle);
 	ret[1, 0] = 0.f;
 	ret[1, 1] = 1.f;
 	ret[1, 2] = 0.f;
-	ret[2, 0] = sin(aAngle);
+	ret[2, 0] = -sin(aAngle);
 	ret[2, 1] = 0.f;
 	ret[2, 2] = cos(aAngle);
 	ret[3, 3] = 1.0f;
