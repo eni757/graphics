@@ -49,16 +49,17 @@ struct SimpleMeshData
 	std::vector<Vec3f> normals{}; 
 	std::vector<Vec3f> colors{};
 	std::vector<Vec2f> texcoords;
+	GLuint vao;
+	GLuint texture;
+	unsigned int vertexCount;
 	
 };
 
 struct Item {
-	SimpleMeshData mesh;
+	unsigned int numOfMaterials;
+	std::vector<SimpleMeshData> mesh{};
 	rapidobj::Result object;
-
-	GLuint vao;
-	GLuint texture;
-	unsigned int vertexCount;
+	
 };
 //creating a vao function, since we will be making multiple instances
 GLuint create_vao(SimpleMeshData const& aMeshData) {
@@ -162,42 +163,50 @@ Item create_item(char const* aPath) {
 	
 	
 	rapidobj::Triangulate(item.object);
+	item.numOfMaterials = item.object.materials.size();
 	
 	for(auto const& shape: item.object.shapes) {
-		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
-			auto const& idx =shape.mesh.indices[i];
 
-			item.mesh.positions.emplace_back(
-				Vec3f{item.object.attributes.positions[idx.position_index*3+0],
-				item.object.attributes.positions[idx.position_index*3+1],
-				item.object.attributes.positions[idx.position_index*3+2]
+		//create as many meshes as needed
+
+		for(std::size_t current_material =0; current_material < item.numOfMaterials; current_material++) {
+
+			for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
+				auto const& idx =shape.mesh.indices[i];
+
+				item.mesh[current_material].positions.emplace_back(
+					Vec3f{item.object.attributes.positions[idx.position_index*3+0],
+					item.object.attributes.positions[idx.position_index*3+1],
+					item.object.attributes.positions[idx.position_index*3+2]
+					});
+
+				auto const& mat = item.object.materials[shape.mesh.material_ids[i/3]];
+
+				item.mesh[current_material].normals.emplace_back(Vec3f {
+					item.object.attributes.normals[idx.normal_index*3+0],
+					item.object.attributes.normals[idx.normal_index*3+1],
+					item.object.attributes.normals[idx.normal_index*3+2]
 				});
-
-			auto const& mat = item.object.materials[shape.mesh.material_ids[i/3]];
-
-			item.mesh.normals.emplace_back(Vec3f {
-				item.object.attributes.normals[idx.normal_index*3+0],
-				item.object.attributes.normals[idx.normal_index*3+1],
-				item.object.attributes.normals[idx.normal_index*3+2]
-			});
-			
-
-			item.mesh.colors.emplace_back(Vec3f{
-				mat.ambient[0], 
-				mat.ambient[1], 
-				mat.ambient[2]
-			});
-			
-			item.mesh.texcoords.emplace_back(Vec2f {
-				item.object.attributes.texcoords[idx.texcoord_index*2+0], 
-				item.object.attributes.texcoords[idx.texcoord_index*2+1],
 				
-			});
+
+				item.mesh[current_material].colors.emplace_back(Vec3f{
+					mat.ambient[0], 
+					mat.ambient[1], 
+					mat.ambient[2]
+				});
+				
+				item.mesh[current_material].texcoords.emplace_back(Vec2f {
+					item.object.attributes.texcoords[idx.texcoord_index*2+0], 
+					item.object.attributes.texcoords[idx.texcoord_index*2+1],
+					
+				});
+			}
+			item.mesh[current_material].vao = create_vao(item.mesh[current_material]);
+			item.mesh[current_material].texture = load_texture_2D(item.object.materials[0].diffuse_texname.c_str());
+			item.mesh[current_material].vertexCount = item.mesh[current_material].positions.size();
 		}
+		
 	}
-	item.vao = create_vao(item.mesh);
-	item.texture = load_texture_2D(item.object.materials[0].diffuse_texname.c_str());
-	item.vertexCount = item.mesh.positions.size();
 
 
 	return item;
@@ -339,7 +348,7 @@ int main( int aArgc, char* aArgv[] ) try
 	});
 
 	
-	Item BaseScene = create_item(config.scene.baseSceneOBJ.c_str());
+	Item baseScene = create_item(config.scene.baseSceneOBJ.c_str());
 	
 	
 
@@ -409,9 +418,9 @@ int main( int aArgc, char* aArgv[] ) try
 		glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 
 		Vec3f lightDir = normalize(config.scene.sunDirection);
-		std::array<float, 3> material_ambient = BaseScene.object.materials[0].ambient;
-		std::array<float, 3> material_diffuse = BaseScene.object.materials[0].diffuse;
-		std::array<float, 3> material_specular = BaseScene.object.materials[0].specular;
+		std::array<float, 3> material_ambient = baseScene.object.materials[0].ambient;
+		std::array<float, 3> material_diffuse = baseScene.object.materials[0].diffuse;
+		std::array<float, 3> material_specular = baseScene.object.materials[0].specular;
 
 		glUniform3fv(2, 1, &lightDir.x);
 
@@ -430,28 +439,25 @@ int main( int aArgc, char* aArgv[] ) try
 
 		glUniform3f(8, cameraPos.x, cameraPos.y, cameraPos.z);
 		glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
-		glUniform1f(10, BaseScene.object.materials[0].shininess);
+		glUniform1f(10, baseScene.object.materials[0].shininess);
 
 		glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
-		glBindVertexArray( BaseScene.vao );
+		glBindVertexArray( baseScene.mesh[0].vao );
 
 		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, BaseScene.texture);
+		glBindTexture(GL_TEXTURE_2D, baseScene.mesh[0].texture);
 
-		glDrawArrays( GL_TRIANGLES, 0, BaseScene.vertexCount );
+		glDrawArrays( GL_TRIANGLES, 0, baseScene.mesh[0].vertexCount );
 
 
 		//instancing after we draw the scene
 		//load all the objects
-		// for (auto const& instance: config.scene.instances) {
-		// 	auto& item = instance.extraOBJ
+		//make array of loaded objects
+		std::vector<Item> instance_items;
+		 for (std::size_t i = 0; i < config.scene.extraOBJ.size(); i++) {
+			instance_items[i] = create_item(config.scene.extraOBJ[i].c_str());
 
-		// 	//model matrix, normal matrix, set them
-		// 	//material uniforms
-		// 	//bind vao and texture
-		// 	//draw object
-
-		// }
+		 }
 
 
 		for (auto const& instance: config.scene.instances) {
@@ -461,9 +467,42 @@ int main( int aArgc, char* aArgv[] ) try
 			float rx = instance.rotationX;
 			float ry = instance.rotationY;
 			float rz = instance.rotationZ;
+			
+			Mat44f Rx= make_rotation_x(rx);
+			Mat44f Ry= make_rotation_y(ry);
+			Mat44f Rz= make_rotation_z(rz);
+			Mat44f T = make_translation(position);
+			
+			Mat44f model2world = T * Rx * Ry * Rz;
+			projCameraWorld = camera.projection() * camera.world_to_camera() * model2world;
+			glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 
-			//std::print("pos: {}, {}, {}\n", position.x, position.y, position.z);
+			//each instance, we need to draw every material type
 
+			for (std::size_t i =0; i < instance_items[index].numOfMaterials; i++) {
+
+				std::print("i: {}\n", i);
+				std::array<float, 3> material_ambient = instance_items[index].object.materials[i].ambient;
+				std::array<float, 3> material_diffuse = instance_items[index].object.materials[i].diffuse;
+				std::array<float, 3> material_specular = instance_items[index].object.materials[i].specular;
+			
+				glUniform3f(5, material_ambient[0], material_ambient[1], material_ambient[2]);
+				glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
+				glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
+				glUniform1f(10, instance_items[index].object.materials[i].shininess);
+
+
+				glBindVertexArray( instance_items[index].mesh[i].vao );
+
+				glActiveTexture(GL_TEXTURE0);
+				glBindTexture(GL_TEXTURE_2D, instance_items[index].mesh[i].texture);
+
+				glDrawArrays( GL_TRIANGLES, 0, instance_items[index].mesh[i].vertexCount );
+			
+			
+			}
+
+		
 		}
 
 
