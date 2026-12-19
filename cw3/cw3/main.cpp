@@ -123,21 +123,23 @@ GLuint load_texture_2D (char const* aPath) {
 	stbi_set_flip_vertically_on_load(true);
 	int w, h, channels;
 
-	char path[100] = "assets/cw3/";
-	char temp[100] = "";
-	strcpy(temp, aPath);
-	strcat(path, temp);
-
-
-	stbi_uc* ptr = stbi_load(path, &w, &h, &channels, 4);
-	if (!ptr)
-		throw Error("Unable to load image '{}'", aPath);
-	
 	//generate textures
 	GLuint tex = 0;
 	
 	glGenTextures(1, &tex);
 	glBindTexture(GL_TEXTURE_2D, tex);
+
+	// if(aPath[0] == '\0') { //if empty then return a white pixel i think. 
+	// 	unsigned char white[4] = {255, 255, 255, 255};
+	// 	glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	// 	return tex;
+	// }
+	stbi_uc* ptr = stbi_load(aPath, &w, &h, &channels, 4);
+	if (!ptr)
+		throw Error("Unable to load image '{}'", aPath);
+	
 
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, ptr);
 
@@ -160,11 +162,20 @@ Item create_item(char const* aPath) {
 	Item item;
 
 	item.object = rapidobj::ParseFile(aPath);
+// 	if (item.object.error) {
+//     std::print("rapidobj error: {}\n", item.object.error.code.message());
+// }
+
+	// rapidobj::Material fallbackMat{};
+	// fallbackMat.ambient = {0.2f, 0.2f, 0.2f};
+	// fallbackMat.diffuse = {0.8f, 0.8f, 0.8f};
+	// item.object.materials.push_back(fallbackMat);
 	
 	
 	rapidobj::Triangulate(item.object);
 	item.numOfMaterials = item.object.materials.size();
 	item.mesh.resize(item.numOfMaterials);
+	std::filesystem::path baseDir = std::filesystem::path(aPath).parent_path();
 	
 	for(auto const& shape: item.object.shapes) {
 
@@ -173,7 +184,8 @@ Item create_item(char const* aPath) {
 		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
 			auto const& idx =shape.mesh.indices[i];
 			auto current_material = shape.mesh.material_ids[i/3];
-			auto const& mat = item.object.materials[shape.mesh.material_ids[i/3]];
+			//if (current_material < 0) {current_material = item.numOfMaterials-1;} //error handling stuff
+			auto const& mat = item.object.materials[current_material];
 
 			//std::print("material: {}, i: {}\n", current_material, i);
 
@@ -183,13 +195,16 @@ Item create_item(char const* aPath) {
 				item.object.attributes.positions[idx.position_index*3+2]
 				});
 			
+			if(idx.normal_index >= 0) {
+				item.mesh[current_material].normals.emplace_back(Vec3f {
+					item.object.attributes.normals[idx.normal_index*3+0],
+					item.object.attributes.normals[idx.normal_index*3+1],
+					item.object.attributes.normals[idx.normal_index*3+2]
+				});
+			} else {
+				item.mesh[current_material].normals.emplace_back(Vec3f(0.f, 1.f, 0.f));
+			}
 
-			item.mesh[current_material].normals.emplace_back(Vec3f {
-				item.object.attributes.normals[idx.normal_index*3+0],
-				item.object.attributes.normals[idx.normal_index*3+1],
-				item.object.attributes.normals[idx.normal_index*3+2]
-			});
-			
 
 			item.mesh[current_material].colors.emplace_back(Vec3f{
 				mat.ambient[0], 
@@ -197,21 +212,40 @@ Item create_item(char const* aPath) {
 				mat.ambient[2]
 			});
 			
-			item.mesh[current_material].texcoords.emplace_back(Vec2f {
-				item.object.attributes.texcoords[idx.texcoord_index*2+0], 
-				item.object.attributes.texcoords[idx.texcoord_index*2+1],
-				
-			});
+			if (idx.texcoord_index >=0) {
+				item.mesh[current_material].texcoords.emplace_back(Vec2f {
+					item.object.attributes.texcoords[idx.texcoord_index*2+0], 
+					item.object.attributes.texcoords[idx.texcoord_index*2+1],
+					
+				});
+			}else {
+				item.mesh[current_material].texcoords.emplace_back(Vec2f{0.f, 0.f});
+			}
 		}
+	
+	}
+	for (std::size_t i = 0; i < item.numOfMaterials; i++) {
+		item.mesh[i].vertexCount = item.mesh[i].positions.size();
+		if (item.mesh[i].vertexCount == 0) {continue;}
+		item.mesh[i].vao = create_vao(item.mesh[i]);
 
-		for (std::size_t i = 0; i < item.numOfMaterials; i++) {
-			item.mesh[i].vao = create_vao(item.mesh[i]);
-			item.mesh[i].texture = load_texture_2D(item.object.materials[i].diffuse_texname.c_str());
-			item.mesh[i].vertexCount = item.mesh[i].positions.size();
+		auto const& texName = item.object.materials[i].diffuse_texname;
+		if (texName.empty()) {
+    		item.mesh[i].texture = load_texture_2D(""); // returns 1x1 white texture
+		} else {
+			std::filesystem::path fullTexPath = baseDir / texName;
+			item.mesh[i].texture = load_texture_2D(fullTexPath.string().c_str());
 		}
 		
-	
-	
+	}
+	std::print("Loaded OBJ '{}': {} materials, {} shapes\n", aPath, item.numOfMaterials, item.object.shapes.size());
+	for (std::size_t i = 0; i < item.numOfMaterials; i++) {
+		auto const& m = item.object.materials[i];
+		std::print("  mat[{}] '{}': verts={}, Ka=({},{},{}), Kd=({},{},{}), tex='{}'\n",
+			i, m.name, item.mesh[i].vertexCount,
+			m.ambient[0], m.ambient[1], m.ambient[2],
+			m.diffuse[0], m.diffuse[1], m.diffuse[2],
+			m.diffuse_texname);
 	}
 
 
@@ -320,7 +354,7 @@ int main( int aArgc, char* aArgv[] ) try
 	glEnable( GL_FRAMEBUFFER_SRGB );
 	glEnable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
 
-	glClearColor( 0.2f, 0.2f, 0.2f, 0.0f );
+	glClearColor( 0.85f, 0.85f, 0.85f, 0.85f );
 
 	// TODO: global GL setup goes here
 	glEnable(GL_DEPTH_TEST);
@@ -430,20 +464,10 @@ int main( int aArgc, char* aArgv[] ) try
 		glUseProgram(prog.programId());
 
 		glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
+		glUniformMatrix4fv(11, 1, GL_TRUE, identityMatrix.data());
 
 		Vec3f lightDir = normalize(config.scene.sunDirection);
-		std::array<float, 3> material_ambient = baseScene.object.materials[0].ambient;
-		std::array<float, 3> material_diffuse = baseScene.object.materials[0].diffuse;
-		std::array<float, 3> material_specular = baseScene.object.materials[0].specular;
-
-		glUniform3fv(2, 1, &lightDir.x);
-
-		glUniform3f(3, config.scene.sunColor.x, config.scene.sunColor.y, config.scene.sunColor.z);
-		glUniform3f(4, config.scene.sceneAmbient.x, config.scene.sceneAmbient.y, config.scene.sceneAmbient.z);
-		glUniform3f(5, material_ambient[0], material_ambient[1], material_ambient[2]);
-		glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
-
-		glUniform1f(7, std::numbers::pi_v<float>);
+			glUniform1f(7, std::numbers::pi_v<float>);
 		//get camera
 
 		//because we do
@@ -452,16 +476,37 @@ int main( int aArgc, char* aArgv[] ) try
 		Vec3f cameraPos = {invertedCamera[0, 3], invertedCamera[1, 3], invertedCamera[2, 3]};
 
 		glUniform3f(8, cameraPos.x, cameraPos.y, cameraPos.z);
-		glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
-		glUniform1f(10, baseScene.object.materials[0].shininess);
-
+		
 		glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
-		glBindVertexArray( baseScene.mesh[0].vao );
+		glUniform3fv(2, 1, &lightDir.x);
 
-		glActiveTexture(GL_TEXTURE0);
-		glBindTexture(GL_TEXTURE_2D, baseScene.mesh[0].texture);
+		glUniform3f(3, config.scene.sunColor.x, config.scene.sunColor.y, config.scene.sunColor.z);
+		glUniform3f(4, config.scene.sceneAmbient.x, config.scene.sceneAmbient.y, config.scene.sceneAmbient.z);
 
-		glDrawArrays( GL_TRIANGLES, 0, baseScene.mesh[0].vertexCount );
+		for (std::size_t i =0; i < baseScene.numOfMaterials; i++) {
+			if (baseScene.mesh[i].vertexCount == 0) continue;
+
+			std::array<float, 3> material_ambient = baseScene.object.materials[i].ambient;
+			std::array<float, 3> material_diffuse = baseScene.object.materials[i].diffuse;
+			std::array<float, 3> material_specular = baseScene.object.materials[i].specular;
+
+			glUniform3f(5, material_ambient[0], material_ambient[1], material_ambient[2]);
+			glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
+			glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
+			glUniform1f(10, baseScene.object.materials[i].shininess);
+
+			glBindVertexArray( baseScene.mesh[i].vao );
+
+			glActiveTexture(GL_TEXTURE0);
+			glBindTexture(GL_TEXTURE_2D, baseScene.mesh[i].texture);
+
+			glDrawArrays( GL_TRIANGLES, 0, baseScene.mesh[i].vertexCount );
+
+		}
+
+		
+
+
 
 
 
@@ -485,11 +530,12 @@ int main( int aArgc, char* aArgv[] ) try
 			projCameraWorld = camera.projection() * camera.world_to_camera() * model2world;
 			glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 			glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
+			glUniformMatrix4fv(11, 1, GL_TRUE, model2world.data());
 
 			//each instance, we need to draw every material type
 
 			for (std::size_t i =0; i < instance_items[index].numOfMaterials; i++) {
-
+				if (instance_items[index].mesh[i].vertexCount==0) continue;
 				auto current = instance_items[index].object.materials[i];
 
 				//std::print("i: {}\n", i);

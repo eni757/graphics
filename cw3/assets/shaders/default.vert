@@ -8,6 +8,8 @@ layout (location = 3) in vec2 iTexCoord;
 layout (location = 0) uniform mat4 uProjCameraWorld;
 layout (location = 1) uniform mat3 uNormalMatrix;
 
+layout (location = 11) uniform mat4 model2world;
+
 
 out vec3 v2fColor;
 out vec3 v2fNormal;
@@ -19,7 +21,7 @@ void main()
     v2fColor = iColor;
     v2fNormal = normalize(uNormalMatrix * iNormal);
     v2fTexCoord = iTexCoord;
-    v2fPosition = iPosition;
+    v2fPosition = vec3( model2world *   vec4(iPosition, 1.0));
 
     gl_Position = uProjCameraWorld * vec4(iPosition, 1.0);
 
