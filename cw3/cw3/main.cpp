@@ -129,13 +129,6 @@ GLuint load_texture_2D (char const* aPath) {
 	glGenTextures(1, &tex);
 	glBindTexture(GL_TEXTURE_2D, tex);
 
-	// if(aPath[0] == '\0') { //if empty then return a white pixel i think. 
-	// 	unsigned char white[4] = {255, 255, 255, 255};
-	// 	glTexImage2D(GL_TEXTURE_2D, 0, GL_SRGB8_ALPHA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, white);
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-	// 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	// 	return tex;
-	// }
 	stbi_uc* ptr = stbi_load(aPath, &w, &h, &channels, 4);
 	if (!ptr)
 		throw Error("Unable to load image '{}'", aPath);
@@ -162,15 +155,6 @@ Item create_item(char const* aPath) {
 	Item item;
 
 	item.object = rapidobj::ParseFile(aPath);
-// 	if (item.object.error) {
-//     std::print("rapidobj error: {}\n", item.object.error.code.message());
-// }
-
-	// rapidobj::Material fallbackMat{};
-	// fallbackMat.ambient = {0.2f, 0.2f, 0.2f};
-	// fallbackMat.diffuse = {0.8f, 0.8f, 0.8f};
-	// item.object.materials.push_back(fallbackMat);
-	
 	
 	rapidobj::Triangulate(item.object);
 	item.numOfMaterials = item.object.materials.size();
@@ -184,7 +168,6 @@ Item create_item(char const* aPath) {
 		for(std::size_t i =0; i < shape.mesh.indices.size(); i++) {
 			auto const& idx =shape.mesh.indices[i];
 			auto current_material = shape.mesh.material_ids[i/3];
-			//if (current_material < 0) {current_material = item.numOfMaterials-1;} //error handling stuff
 			auto const& mat = item.object.materials[current_material];
 
 			//std::print("material: {}, i: {}\n", current_material, i);
@@ -195,32 +178,28 @@ Item create_item(char const* aPath) {
 				item.object.attributes.positions[idx.position_index*3+2]
 				});
 			
-			if(idx.normal_index >= 0) {
-				item.mesh[current_material].normals.emplace_back(Vec3f {
-					item.object.attributes.normals[idx.normal_index*3+0],
-					item.object.attributes.normals[idx.normal_index*3+1],
-					item.object.attributes.normals[idx.normal_index*3+2]
-				});
-			} else {
-				item.mesh[current_material].normals.emplace_back(Vec3f(0.f, 1.f, 0.f));
-			}
-
-
+			
+			item.mesh[current_material].normals.emplace_back(Vec3f {
+				item.object.attributes.normals[idx.normal_index*3+0],
+				item.object.attributes.normals[idx.normal_index*3+1],
+				item.object.attributes.normals[idx.normal_index*3+2]
+			});
+	
+			
 			item.mesh[current_material].colors.emplace_back(Vec3f{
 				mat.ambient[0], 
 				mat.ambient[1], 
 				mat.ambient[2]
 			});
 			
-			if (idx.texcoord_index >=0) {
-				item.mesh[current_material].texcoords.emplace_back(Vec2f {
-					item.object.attributes.texcoords[idx.texcoord_index*2+0], 
-					item.object.attributes.texcoords[idx.texcoord_index*2+1],
-					
-				});
-			}else {
-				item.mesh[current_material].texcoords.emplace_back(Vec2f{0.f, 0.f});
-			}
+			
+			item.mesh[current_material].texcoords.emplace_back(Vec2f {
+				item.object.attributes.texcoords[idx.texcoord_index*2+0], 
+				item.object.attributes.texcoords[idx.texcoord_index*2+1],
+				
+			});
+			
+			
 		}
 	
 	}
@@ -230,22 +209,10 @@ Item create_item(char const* aPath) {
 		item.mesh[i].vao = create_vao(item.mesh[i]);
 
 		auto const& texName = item.object.materials[i].diffuse_texname;
-		if (texName.empty()) {
-    		item.mesh[i].texture = load_texture_2D(""); // returns 1x1 white texture
-		} else {
-			std::filesystem::path fullTexPath = baseDir / texName;
-			item.mesh[i].texture = load_texture_2D(fullTexPath.string().c_str());
-		}
+		std::filesystem::path fullTexPath = baseDir / texName;
+		item.mesh[i].texture = load_texture_2D(fullTexPath.string().c_str());
+
 		
-	}
-	std::print("Loaded OBJ '{}': {} materials, {} shapes\n", aPath, item.numOfMaterials, item.object.shapes.size());
-	for (std::size_t i = 0; i < item.numOfMaterials; i++) {
-		auto const& m = item.object.materials[i];
-		std::print("  mat[{}] '{}': verts={}, Ka=({},{},{}), Kd=({},{},{}), tex='{}'\n",
-			i, m.name, item.mesh[i].vertexCount,
-			m.ambient[0], m.ambient[1], m.ambient[2],
-			m.diffuse[0], m.diffuse[1], m.diffuse[2],
-			m.diffuse_texname);
 	}
 
 
@@ -290,7 +257,6 @@ int main( int aArgc, char* aArgv[] ) try
 	glfwWindowHint( GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE );
 	glfwWindowHint( GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE );
 
-	glfwWindowHint( GLFW_DEPTH_BITS, 24 );
 
 #	if !defined(NDEBUG)
 	// When building in debug mode, request an OpenGL debug context. This
@@ -354,10 +320,11 @@ int main( int aArgc, char* aArgv[] ) try
 	glEnable( GL_FRAMEBUFFER_SRGB );
 	glEnable( GL_TEXTURE_CUBE_MAP_SEAMLESS );
 
-	glClearColor( 0.85f, 0.85f, 0.85f, 0.85f );
-
 	// TODO: global GL setup goes here
 	glEnable(GL_DEPTH_TEST);
+	glEnable(GL_CULL_FACE);
+
+	glClearColor( 0.2f, 0.2f, 0.2f, 0.0f );
 
 	OGL_CHECKPOINT_ALWAYS();
 
@@ -387,15 +354,17 @@ int main( int aArgc, char* aArgv[] ) try
 		{GL_FRAGMENT_SHADER, config.scene.defaultFragShader}
 	});
 
-	
+	//declare items that will be drawn on screen.
+	//background
 	Item baseScene = create_item(config.scene.baseSceneOBJ.c_str());
 	
+	//items such as cars
 	int numOfInstances = config.scene.extraOBJ.size();
 	std::vector<Item> instance_items;
 	instance_items.resize(numOfInstances);
 		 for (int i = 0; i < numOfInstances; i++) {
 			instance_items[i] = create_item(config.scene.extraOBJ[i].c_str());
-		//	std::print("hi we are: {}\n", i);
+			std::print("hi we are: {}\n", i);
 		 }
 	
 	
@@ -482,9 +451,12 @@ int main( int aArgc, char* aArgv[] ) try
 
 		glUniform3f(3, config.scene.sunColor.x, config.scene.sunColor.y, config.scene.sunColor.z);
 		glUniform3f(4, config.scene.sceneAmbient.x, config.scene.sceneAmbient.y, config.scene.sceneAmbient.z);
+		bool isLight = false;
+
 
 		for (std::size_t i =0; i < baseScene.numOfMaterials; i++) {
 			if (baseScene.mesh[i].vertexCount == 0) continue;
+			isLight = false;
 
 			std::array<float, 3> material_ambient = baseScene.object.materials[i].ambient;
 			std::array<float, 3> material_diffuse = baseScene.object.materials[i].diffuse;
@@ -494,6 +466,7 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
 			glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 			glUniform1f(10, baseScene.object.materials[i].shininess);
+			glUniform1f(12, isLight);
 
 			glBindVertexArray( baseScene.mesh[i].vao );
 
@@ -504,14 +477,10 @@ int main( int aArgc, char* aArgv[] ) try
 
 		}
 
-		
-
-
-
-
 
 		for (auto const& instance: config.scene.instances) {
 			auto index = instance.extraObjectIndex; //so we know which object to draw
+			isLight = false;
 
 			Vec3f position = instance.position;
 			float rx = instance.rotationX;
@@ -531,6 +500,7 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 			glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 			glUniformMatrix4fv(11, 1, GL_TRUE, model2world.data());
+			glUniform1f(12, isLight);
 
 			//each instance, we need to draw every material type
 
@@ -548,19 +518,29 @@ int main( int aArgc, char* aArgv[] ) try
 				glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 				glUniform1f(10, instance_items[index].object.materials[i].shininess);
 
-
 				glBindVertexArray( instance_items[index].mesh[i].vao );
 
 				glActiveTexture(GL_TEXTURE0);
 				glBindTexture(GL_TEXTURE_2D, instance_items[index].mesh[i].texture);
 
+
 				glDrawArrays( GL_TRIANGLES, 0, instance_items[index].mesh[i].vertexCount );
 			
-			
 			}
-
-		
 		}
+
+		//adding the lights
+		std::array<Vec3f, 6>lightPos{};
+		std::array<Vec3f, 6>lightCol{};
+		int index = 0;
+		for (auto const& light: config.scene.lights) {
+			lightPos[index] = light.position;
+			lightCol[index] = light.color;
+			isLight = true;
+		}
+		
+		glUniform3fv(13,1, &lightCol[0]);
+		glUniform3fv(14,1, &lightPos[0]);
 
 
 		OGL_CHECKPOINT_DEBUG();

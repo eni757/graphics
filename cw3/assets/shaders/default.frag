@@ -20,11 +20,20 @@ layout (location = 8) uniform vec3 camera;
 layout (location = 9) uniform vec3 materialSpecular;
 layout (location = 10) uniform float shininess;
 
+layout (location = 12) uniform bool isLight;
+
+layout (location = 13) uniform vec3 lightColor[6];
+layout (location = 14) uniform vec3 lightPos[6];
 
 layout (binding = 0) uniform sampler2D uTexture;
 
+
+
+
+
 void main()
 { 
+
     vec3 normal = normalize(v2fNormal);
     vec3 view = normalize( camera - v2fPosition);
     vec3 L = normalize(uLightDir);
@@ -42,8 +51,23 @@ void main()
     vec3 am = uSceneAmbient * materialAmbient;
     vec3 dif = uSunColor * materialDiffuse / pi * nDotL;
     vec3 specular = ((shininess + 2.0) / (8.0)) * materialSpecular * uSunColor * hdotnpow;
-    
+   
+    vec3 result = (((am + dif ) * texture(uTexture, v2fTexCoord).rgb) + specular);
 
-    oColor = ((am + dif ) * texture(uTexture, v2fTexCoord).rgb) + specular ;
+    if (isLight) {
+        for (int i = 0; i < 6; i++) {
+            view = normalize( camera - v2fPosition);
+            H = normalize(L + view);
+            float hdotn = max(0.0, dot(H, normal));
+            hdotnpow = pow(hdotn, shininess);
+            am = uSceneAmbient * materialAmbient;
+            dif = uSunColor * materialDiffuse / pi * nDotL;
+            specular = ((shininess + 2.0) / (8.0)) * materialSpecular * uSunColor * hdotnpow;
+
+            result += ((am + dif)) * lightColor[i] + specular;
+        }
+    }
+
+    oColor = result;
 
 }

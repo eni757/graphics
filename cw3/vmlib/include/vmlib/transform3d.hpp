@@ -95,6 +95,7 @@ Mat44f make_translation( Vec3f aTranslation ) noexcept
 	ret[0, 3] = aTranslation[0];
 	ret[1, 3] = aTranslation[1];
 	ret[2, 3] = aTranslation[2];
+	ret[3, 3] = 1;
 
 
 	return ret; // TODO: implement me
