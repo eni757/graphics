@@ -43,7 +43,7 @@ void main()
     float hdotn = max(0.0, dot(H, normal));
     float hdotnpow = 0;
     
-    if (shininess > 0 && hdotn > 00) {
+    if (shininess > 0 && hdotn > 0) {
         hdotnpow = pow(hdotn, shininess);
     }
 
@@ -60,19 +60,15 @@ void main()
         H = normalize(L + view);
         hdotn = max(0.0, dot(H, normal));
         hdotnpow = 0;
-        if (shininess > 0 && hdotn > 00) {
+        if (shininess > 0 && hdotn > 0 && nDotL > 0) {
             hdotnpow = pow(hdotn, shininess);
         }
 
-        float distance = length(lightPosition[i] - v2fPosition);
+        float distance_squared = dot((lightPosition[i] - v2fPosition), (lightPosition[i] - v2fPosition));
 
-        if (distance <= 0) {
-            distance = 1;
-        }
-        float inverse = 1/ (distance * distance);
+        
+        float inverse = 1/ max(distance_squared, 0.00001);
 
-       
-        am = uSceneAmbient * materialAmbient;
         dif = lightColor[i] * materialDiffuse / pi * nDotL ;
         specular = ((shininess + 2.0) / (8.0)) * materialSpecular * lightColor[i] * hdotnpow ;
 
