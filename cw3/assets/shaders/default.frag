@@ -23,7 +23,7 @@ layout (location = 10) uniform float shininess;
 layout (location = 12) uniform bool isLight;
 
 layout (location = 13) uniform vec3 lightColor[6];
-layout (location = 14) uniform vec3 lightPos[6];
+layout (location = 19) uniform vec3 lightPosition[6];
 
 layout (binding = 0) uniform sampler2D uTexture;
 
@@ -56,9 +56,9 @@ void main()
 
     if (isLight) {
         for (int i = 0; i < 6; i++) {
-            view = normalize( camera - v2fPosition);
+            view = normalize(lightPosition[i] - v2fPosition);
             H = normalize(L + view);
-            float hdotn = max(0.0, dot(H, normal));
+            hdotn = max(0.0, dot(H, normal));
             hdotnpow = pow(hdotn, shininess);
             am = uSceneAmbient * materialAmbient;
             dif = uSunColor * materialDiffuse / pi * nDotL;
@@ -67,6 +67,7 @@ void main()
             result += ((am + dif)) * lightColor[i] + specular;
         }
     }
+
 
     oColor = result;
 

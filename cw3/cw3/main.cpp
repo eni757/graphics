@@ -530,18 +530,34 @@ int main( int aArgc, char* aArgv[] ) try
 		}
 
 		//adding the lights
-		std::array<Vec3f, 6>lightPos{};
-		std::array<Vec3f, 6>lightCol{};
+		float lightPos[18];
+		float lightCol[18];  //passing 6 * 3 vectors
+
+
 		int index = 0;
 		for (auto const& light: config.scene.lights) {
-			lightPos[index] = light.position;
-			lightCol[index] = light.color;
 			isLight = true;
-		}
-		
-		glUniform3fv(13,1, &lightCol[0]);
-		glUniform3fv(14,1, &lightPos[0]);
+			lightPos[index] = light.position.x;
+			lightPos[index+1] = light.position.y;
+			lightPos[index+2] = light.position.z;
+			lightCol[index] = light.color.x;
+			lightCol[index+1] = light.color.y;
+			lightCol[index+2] = light.color.z;
 
+			std::print("color: ({}, {}, {})\nposition: ({}, {}, {})\n",
+				light.position.x, light.position.y, light.position.z, 
+				light.color.x, light.color.y, light.color.z);
+
+			index+=3;
+		}
+
+		glUniform1f(12, isLight);
+		glUniform3fv(13, 6, lightPos);
+		glUniform3fv(19, 6, lightCol);
+		
+		
+
+		glDrawArrays(GL_TRIANGLES, 0, config.scene.lights.size() * 3);
 
 		OGL_CHECKPOINT_DEBUG();
 
