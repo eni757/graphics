@@ -451,12 +451,35 @@ int main( int aArgc, char* aArgv[] ) try
 
 		glUniform3f(3, config.scene.sunColor.x, config.scene.sunColor.y, config.scene.sunColor.z);
 		glUniform3f(4, config.scene.sceneAmbient.x, config.scene.sceneAmbient.y, config.scene.sceneAmbient.z);
-		bool isLight = false;
+
+		//adding the lights
+		float lightPos[18];
+		float lightCol[18];  //passing 6 * 3 vectors
+
+
+		int index = 0;
+		for (auto const& light: config.scene.lights) {
+			lightPos[index] = light.position.x;
+			lightPos[index+1] = light.position.y;
+			lightPos[index+2] = light.position.z;
+			lightCol[index] = light.color.x;
+			lightCol[index+1] = light.color.y;
+			lightCol[index+2] = light.color.z;
+
+			std::print("position: ({}, {}, {})\ncolor: ({}, {}, {})\n",
+				light.position.x, light.position.y, light.position.z, 
+				light.color.x, light.color.y, light.color.z);
+
+			index+=3;
+		}
+
+		glUniform1f(12, index/3);
+		glUniform3fv(19, 6, lightPos);
+		glUniform3fv(13, 6, lightCol);
 
 
 		for (std::size_t i =0; i < baseScene.numOfMaterials; i++) {
 			if (baseScene.mesh[i].vertexCount == 0) continue;
-			isLight = false;
 
 			std::array<float, 3> material_ambient = baseScene.object.materials[i].ambient;
 			std::array<float, 3> material_diffuse = baseScene.object.materials[i].diffuse;
@@ -466,7 +489,7 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
 			glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 			glUniform1f(10, baseScene.object.materials[i].shininess);
-			glUniform1f(12, isLight);
+			glUniform1f(12, 0);
 
 			glBindVertexArray( baseScene.mesh[i].vao );
 
@@ -480,7 +503,6 @@ int main( int aArgc, char* aArgv[] ) try
 
 		for (auto const& instance: config.scene.instances) {
 			auto index = instance.extraObjectIndex; //so we know which object to draw
-			isLight = false;
 
 			Vec3f position = instance.position;
 			float rx = instance.rotationX;
@@ -500,7 +522,7 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 			glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 			glUniformMatrix4fv(11, 1, GL_TRUE, model2world.data());
-			glUniform1f(12, isLight);
+			glUniform1f(12, 0);
 
 			//each instance, we need to draw every material type
 
@@ -528,36 +550,7 @@ int main( int aArgc, char* aArgv[] ) try
 			
 			}
 		}
-
-		//adding the lights
-		float lightPos[18];
-		float lightCol[18];  //passing 6 * 3 vectors
-
-
-		int index = 0;
-		for (auto const& light: config.scene.lights) {
-			isLight = true;
-			lightPos[index] = light.position.x;
-			lightPos[index+1] = light.position.y;
-			lightPos[index+2] = light.position.z;
-			lightCol[index] = light.color.x;
-			lightCol[index+1] = light.color.y;
-			lightCol[index+2] = light.color.z;
-
-			std::print("color: ({}, {}, {})\nposition: ({}, {}, {})\n",
-				light.position.x, light.position.y, light.position.z, 
-				light.color.x, light.color.y, light.color.z);
-
-			index+=3;
-		}
-
-		glUniform1f(12, isLight);
-		glUniform3fv(13, 6, lightPos);
-		glUniform3fv(19, 6, lightCol);
-		
-		
-
-		glDrawArrays(GL_TRIANGLES, 0, config.scene.lights.size() * 3);
+	
 
 		OGL_CHECKPOINT_DEBUG();
 
