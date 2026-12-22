@@ -453,8 +453,8 @@ int main( int aArgc, char* aArgv[] ) try
 		glUniform3f(4, config.scene.sceneAmbient.x, config.scene.sceneAmbient.y, config.scene.sceneAmbient.z);
 
 		//adding the lights
-		float lightPos[18];
-		float lightCol[18];  //passing 6 * 3 vectors
+		float lightPos[18] = {};
+		float lightCol[18] = {};  //passing 6 * 3 vectors
 
 
 		int index = 0;
@@ -489,7 +489,6 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniform3f(6, material_diffuse[0], material_diffuse[1], material_diffuse[2]);
 			glUniform3f(9, material_specular[0], material_specular[1], material_specular[2]);
 			glUniform1f(10, baseScene.object.materials[i].shininess);
-			glUniform1f(12, 0);
 
 			glBindVertexArray( baseScene.mesh[i].vao );
 
@@ -522,7 +521,6 @@ int main( int aArgc, char* aArgv[] ) try
 			glUniformMatrix4fv(0, 1, GL_TRUE, projCameraWorld.data());
 			glUniformMatrix3fv(1, 1, GL_TRUE, normalMatrix.data());
 			glUniformMatrix4fv(11, 1, GL_TRUE, model2world.data());
-			glUniform1f(12, 0);
 
 			//each instance, we need to draw every material type
 
